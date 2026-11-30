@@ -147,13 +147,15 @@ function makeConsult(J, C, N) {
     var VV = { strong: ['Strongly promised', 'good'], yes: ['Promised', 'good'], effort: ['Promised with effort or delay', 'mixed'], weak: ['Weak in the birth chart', 'bad'] };
     /* planets linked to this house, for timing */
     var link = {}; function lk(x, w, why) { if (!x) return; if (!link[x] || link[x].w < w) link[x] = { w: w, why: why }; }
-    lk(L, 3, 'lord of the ' + nth(H)); k.planets.forEach(function (q) { if (q.house === H) lk(q.code, 2.5, 'sits in the ' + nth(H)); if (J.aspectedHouses(q.code, q.house).indexOf(H) >= 0) lk(q.code, 1.2, 'aspects the ' + nth(H)); if (q.nak.lord === L && q.code !== L) lk(q.code, 1.5, 'is in the star of the ' + nth(H) + ' lord'); });
+    lk(L, 3, 'lord of the ' + nth(H)); k.planets.forEach(function (q) { if (q.house === H) lk(q.code, 2.5, 'sits in the ' + nth(H)); if (J.aspectedHouses(q.code, q.house).indexOf(H) >= 0) lk(q.code, 1.2, 'aspects the ' + nth(H)); if (q.nak.lord === L && q.code !== L) lk(q.code, 1.5, 'is in the star of the ' + nth(H) + ' lord');
+      /* classical links to the house lord: joined with it, aspecting it, or placed in its sign (it then acts as its agent) */
+      if (q.code !== L) { if (q.sign === P[L].sign) lk(q.code, 1.5, 'joins the ' + nth(H) + ' lord ' + PN[L]); else if (J.aspectedHouses(q.code, q.house).indexOf(P[L].house) >= 0) lk(q.code, 1.2, 'aspects the ' + nth(H) + ' lord ' + PN[L]); if (J.RULER[q.sign] === L) lk(q.code, 1.2, 'sits in a sign of the ' + nth(H) + ' lord ' + PN[L]); } });
     karakas(T, p).forEach(function (x) { lk(x, 2, 'karaka of this matter'); }); T.also.forEach(function (h2) { lk(J.RULER[(A + h2 - 1) % 12], 1, 'lord of the ' + nth(h2)); });
     var good = function (x) { return x === 'Ra' || x === 'Ke' ? 0 : (DG[P[x].dignity] || 0) + ([6, 8, 12].indexOf(P[x].house) >= 0 ? -1 : 0.5); };
     /* dasha windows in the next 6 years */
     var to = new Date(now.getTime() + 6 * 365.25 * DAY), wins = [];
     c.maha.forEach(function (md) { if (md.end <= now || md.start >= to) return; J.subPeriods(md).forEach(function (ad) { if (ad.end <= now || ad.start >= to) return;
-      var sc = (link[ad.lord] ? link[ad.lord].w : 0) + 0.5 * (link[md.lord] ? link[md.lord].w : 0); if (sc < 2) return;
+      var sc = (link[ad.lord] ? link[ad.lord].w : 0) + 0.5 * (link[md.lord] ? link[md.lord].w : 0); if (sc < 1.5) return; /* 1.5: an Antardasha lord with even a secondary classical link (aspect on, or placed in a sign of, the house lord) counts */
       sc += 0.6 * good(ad.lord); wins.push({ md: md.lord, ad: ad.lord, start: ad.start < now ? now : ad.start, end: ad.end > to ? to : ad.end, score: sc, why: PN[ad.lord] + ' ' + (link[ad.lord] ? link[ad.lord].why : 'runs inside ' + PN[md.lord] + ', which is ' + link[md.lord].why) }); }); });
     wins.forEach(function (w) { w.dt = doubleTransit(c, H, w.start, w.end); if (w.dt) w.score += 1; });
     var top = wins.slice().sort(function (a, b) { return b.score - a.score || a.start - b.start; }).slice(0, 3).sort(function (a, b) { return a.start - b.start; });
@@ -168,9 +170,11 @@ function makeConsult(J, C, N) {
   }
   function sgOf(x, d) { return Math.floor(((C.sidereal(x, d) % 360) + 360) % 360 / 30); }
   function doubleTransit(c, H, a, b) {
-    var A = c.k.ascSign, hits = [];
-    for (var t = a.getTime(); t <= b.getTime(); t += 30 * DAY) { var d = new Date(t), hJ = J.houseFrom(A, sgOf('Ju', d)), hS = J.houseFrom(A, sgOf('Sa', d));
-      if ((hJ === H || J.aspectedHouses('Ju', hJ).indexOf(H) >= 0) && (hS === H || J.aspectedHouses('Sa', hS).indexOf(H) >= 0)) hits.push(d); }
+    /* double transit: Jupiter and Saturn both touch (occupy or aspect) the house or the house of its lord */
+    var A = c.k.ascSign, hits = [], LH = c.k.P[J.RULER[(A + H - 1) % 12]].house;
+    function on(x, h) { return h === H || h === LH || J.aspectedHouses(x, h).indexOf(H) >= 0 || J.aspectedHouses(x, h).indexOf(LH) >= 0; }
+    for (var t = a.getTime(); t <= b.getTime(); t += 15 * DAY) { var d = new Date(t), hJ = J.houseFrom(A, sgOf('Ju', d)), hS = J.houseFrom(A, sgOf('Sa', d));
+      if (on('Ju', hJ) && on('Sa', hS)) hits.push(d); }
     return hits.length ? { from: hits[0], to: hits[hits.length - 1] } : null;
   }
   /* surgery: is a surgical event shown, and how strong is recovery */
@@ -256,7 +260,10 @@ function makeConsult(J, C, N) {
     var main = kp.checks[0], kv = { strong: 1, yes: 0.85, open: 0.6, mixed: 0.6, blocked: 0.4, no: 0.1 }[main.level], vv = { strong: 1, yes: 0.8, effort: 0.5, weak: 0.2 }[ve.level];
     var agree = (kv >= 0.6 && vv >= 0.5) || (kv < 0.5 && vv < 0.5), conf = agree ? (Math.min(kv, vv) >= 0.8 || Math.max(kv, vv) < 0.3 ? 'High' : 'Medium') : 'Low';
     /* best window: the first KP window that overlaps a Vedic window, else the first KP window, else the first Vedic window */
-    var best = null; main.windows.some(function (w) { var o = ve.windows.filter(function (v) { return v.start < w.end && v.end > w.start; })[0]; if (o) { best = { start: new Date(Math.max(w.start, o.start)), end: new Date(Math.min(w.end, o.end)), both: true, kp: w, ve: o }; return true; } });
+    var best = null;
+    /* first choice: a KP window that falls inside a Vedic dasha window while Jupiter and Saturn's double transit is on (at least 15 days together) */
+    main.windows.some(function (w) { return ve.windows.some(function (v) { if (!v.dt) return false; var a = Math.max(w.start, v.start, v.dt.from), b = Math.min(w.end, v.end, v.dt.to.getTime() + 30 * DAY); if (b - a >= 15 * DAY) { best = { start: new Date(a), end: new Date(b), both: true, dt: true, kp: w, ve: v }; return true; } return false; }); });
+    if (!best) main.windows.some(function (w) { var o = ve.windows.filter(function (v) { return v.start < w.end && v.end > w.start; })[0]; if (o) { best = { start: new Date(Math.max(w.start, o.start)), end: new Date(Math.min(w.end, o.end)), both: true, kp: w, ve: o }; return true; } });
     if (!best && main.windows[0]) best = { start: main.windows[0].start, end: main.windows[0].end, kp: main.windows[0] };
     if (!best && ve.windows[0]) { var vw = ve.windows.filter(function (w) { return w.dt; })[0] || ve.windows[0], a0 = vw.dt ? new Date(Math.max(vw.start, vw.dt.from)) : vw.start, b0 = vw.dt ? new Date(Math.min(vw.end, new Date(vw.dt.to.getTime() + 30 * DAY))) : vw.end; best = { start: a0, end: b0, ve: vw }; }
     var t, ev = T.ev;

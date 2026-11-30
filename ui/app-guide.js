@@ -107,7 +107,7 @@ function gTell(a, sys) {
   } else {
     var ve = a.ve, vw = ve.windows.filter(function (x) { return x.dt; })[0] || ve.windows[0];
     if (T.surgery) t = 'Vedic: surgery is ' + ve.surg.iword.toLowerCase() + '; ' + ve.surg.rword.toLowerCase() + '.';
-    else t = ({ strong: 'Yes. The birth chart strongly promises ' + ev + '.', yes: 'Yes. The birth chart promises ' + ev + '.', effort: Ev + ' is promised, but needs effort and comes with delay.', weak: Ev + ' is weak in the birth chart; it needs strong effort and remedies.' })[ve.level] + (vw ? ' Best period: ' + CQ_PN[vw.md] + '–' + CQ_PN[vw.ad] + ', ' + (vw.dt ? 'especially ' + N.dmy(new Date(Math.max(vw.start, vw.dt.from))) + ' to ' + N.dmy(new Date(Math.min(vw.end, vw.dt.to.getTime() + 30 * 864e5))) + ' when Jupiter and Saturn both touch the house' : soon(vw)) + '.' : '');
+    else t = ({ strong: 'Yes. The birth chart strongly promises ' + ev + '.', yes: 'Yes. The birth chart promises ' + ev + '.', effort: Ev + ' is promised, but needs effort and comes with delay.', weak: Ev + ' is weak in the birth chart; it needs strong effort and remedies.' })[ve.level] + (vw ? (ve.level === 'weak' || ve.level === 'effort' ? ' Likeliest period: ' : ' Best period: ') + CQ_PN[vw.md] + '–' + CQ_PN[vw.ad] + ', ' + (vw.dt ? 'especially ' + N.dmy(new Date(Math.max(vw.start, vw.dt.from))) + ' to ' + N.dmy(new Date(Math.min(vw.end, vw.dt.to.getTime() + 30 * 864e5))) + ' when Jupiter and Saturn both touch the house' : soon(vw)) + '.' : '');
     if (T.med && a.now.ve.status === 'off') t = 'Right now the running dasha presses on health, so care is needed now. ' + t;
   }
   return t;
