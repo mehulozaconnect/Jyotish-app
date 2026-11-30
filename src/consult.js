@@ -256,13 +256,14 @@ function makeConsult(J, C, N) {
 
   /* ---------- the answer to tell the customer ---------- */
   function fmtW(w, dmy) { var k = w.kp || w, sk = k && k.sk; return dmy(w.start) + ' to ' + dmy(w.end) + (sk && sk.end > w.start && sk.start < w.end ? ' (closest: ' + PN[sk.lord] + ' Sookshma, ' + dmy(new Date(Math.max(sk.start, w.start))) + ' to ' + dmy(new Date(Math.min(sk.end, w.end))) + ')' : ''); }
-  function combine(T, kp, ve, dmy, nw) {
+  function combine(T, kp, ve, dmy, nw, ew) {
     var main = kp.checks[0], kv = { strong: 1, yes: 0.85, open: 0.6, mixed: 0.6, blocked: 0.4, no: 0.1 }[main.level], vv = { strong: 1, yes: 0.8, effort: 0.5, weak: 0.2 }[ve.level];
     var agree = (kv >= 0.6 && vv >= 0.5) || (kv < 0.5 && vv < 0.5), conf = agree ? (Math.min(kv, vv) >= 0.8 || Math.max(kv, vv) < 0.3 ? 'High' : 'Medium') : 'Low';
     /* best window: the first KP window that overlaps a Vedic window, else the first KP window, else the first Vedic window */
     var best = null;
+    if (ew && ew.length) { var e0 = ew[0], kw = kp.checks[0].windows.filter(function (w) { return w.start <= e0.end && w.end >= e0.start; })[0]; best = { start: e0.start, end: e0.end, engine: true, kp: kw && kw.sk && kw.sk.end > e0.start && kw.sk.start < e0.end ? kw : null }; }
     /* first choice: a KP window that falls inside a Vedic dasha window while Jupiter and Saturn's double transit is on (at least 15 days together) */
-    main.windows.some(function (w) { return ve.windows.some(function (v) { if (!v.dt) return false; var a = Math.max(w.start, v.start, v.dt.from), b = Math.min(w.end, v.end, v.dt.to.getTime() + 30 * DAY); if (b - a >= 15 * DAY) { best = { start: new Date(a), end: new Date(b), both: true, dt: true, kp: w, ve: v }; return true; } return false; }); });
+    if (!best) main.windows.some(function (w) { return ve.windows.some(function (v) { if (!v.dt) return false; var a = Math.max(w.start, v.start, v.dt.from), b = Math.min(w.end, v.end, v.dt.to.getTime() + 30 * DAY); if (b - a >= 15 * DAY) { best = { start: new Date(a), end: new Date(b), both: true, dt: true, kp: w, ve: v }; return true; } return false; }); });
     if (!best) main.windows.some(function (w) { var o = ve.windows.filter(function (v) { return v.start < w.end && v.end > w.start; })[0]; if (o) { best = { start: new Date(Math.max(w.start, o.start)), end: new Date(Math.min(w.end, o.end)), both: true, kp: w, ve: o }; return true; } });
     if (!best && main.windows[0]) best = { start: main.windows[0].start, end: main.windows[0].end, kp: main.windows[0] };
     if (!best && ve.windows[0]) { var vw = ve.windows.filter(function (w) { return w.dt; })[0] || ve.windows[0], a0 = vw.dt ? new Date(Math.max(vw.start, vw.dt.from)) : vw.start, b0 = vw.dt ? new Date(Math.min(vw.end, new Date(vw.dt.to.getTime() + 30 * DAY))) : vw.end; best = { start: a0, end: b0, ve: vw }; }
@@ -293,10 +294,65 @@ function makeConsult(J, C, N) {
     var T = topic(tid), lat = place && place.lat != null ? place.lat : +p.lat, lon = place && place.lon != null ? place.lon : +p.lon, tz = place && place.tz != null ? place.tz : +p.tz;
     var kp = kpAnswer(c, T, now, lat, lon, tz, place && place.horary), ve = vedicAnswer(c, T, p, now);
     var out = { T: T, kp: kp, ve: ve, rem: remedies(T, kp, ve, p), now: { kp: kpNow(c, kp, now), ve: vedicNow(c, T, now), alerts: (place && place.alerts) || [] } };
-    out.tell = combine(T, kp, ve, dmy, out.now);
+    /* the date in the headline comes from the one engine (same windows as the Overview and Varshphal), not from either system alone;
+       a birth-chart question uses it; a Prashna keeps its own KP timing */
+    var ew = null; if (!T.surgery && T.id !== 'health' && !(place && place.horary)) { try { ew = span(c, p, tid, now, new Date(now.getTime() + 6 * 365.25 * DAY)).runs; } catch (e) { ew = null; } }
+    out.engineWins = ew;
+    out.tell = combine(T, kp, ve, dmy, out.now, ew);
     if (T.surgery) out.dates = goodDates(c, lat, lon, tz, now, 45);
     return out;
   }
-  return { KP4: KP4, TOPICS: TOPICS, topicsFor: topicsFor, topic: topic, answer: answer, REM: REM, PN: PN };
+  /* ---------- the one engine primitive: how strongly a matter is "on" at a given date ----------
+     Used by every screen that times something, and by the backtest. Same rules as the customer answer:
+     KP: Dasha, Bhukti, Antara, Sookshma lords that can deliver the matter (KP4.deliverers);
+     Vedic: Antardasha and Mahadasha lords linked to the matter's house (vedicAnswer link), and the Jupiter-Saturn double transit. */
+  var EXTRA_T = { ill: { id: 'ill', l: 'Illness or hospital', ev: 'illness', kp: [['surg', '']], h: 6, also: [8, 12], kar: ['Sa', 'Ma'], d: 6 } };
+  function dayCtx(c, p, tid) {
+    var T = EXTRA_T[tid] || topic(tid), key = tid === 'ill' ? 'surg' : tid === 'surgery' ? 'surg' : tid === 'married' ? 'harmony' : tid === 'court' ? 'legal' : T.kp[0][0];
+    var ve = vedicAnswer(c, T, p, c.birth), m = KP4.M[key];
+    return { T: T, key: key, m: m, D: KP4.deliverers(c.sig, m), link: ve.link, H: T.h, kmaha: J.dashas(c.birth, c.kp.P.Mo.lon), promise: { kp: KP4.judge(c.sig, c.kp, key, 'natal').level, ve: ve.level } };
+  }
+  function dayState(c, p, tid, d, ctx) {
+    ctx = ctx || dayCtx(c, p, tid);
+    var md = J.find(ctx.kmaha, d), ad = md && J.find(J.subPeriods(md), d), pd = ad && J.find(J.subPeriods(ad), d), sk = pd && J.find(J.subPeriods(pd), d);
+    if (!sk) return { score: 0, on: false };
+    var D = ctx.D, kp = (D[ad.lord].ok ? 1 : 0) + (D[pd.lord].ok ? 1 : 0) + (D[md.lord].ok ? 0.5 : 0) + (D[sk.lord].ok ? 0.5 : 0);
+    var vmd = J.find(c.maha, d), vad = J.find(J.subPeriods(vmd), d), L = ctx.link, vl = (L[vad.lord] ? L[vad.lord].w : 0) + 0.5 * (L[vmd.lord] ? L[vmd.lord].w : 0);
+    var dt = doubleTransit(c, ctx.H, d, d), ve = Math.min(1.5, vl / 2) + (dt ? 1 : 0);
+    return { score: kp + ve, kp: kp, ve: ve, dt: !!dt, lords: [md.lord, ad.lord, pd.lord, sk.lord], kpOn: D[ad.lord].ok && D[pd.lord].ok, veOn: vl >= 1.5, on: D[ad.lord].ok && D[pd.lord].ok && vl >= 1.5 };
+  }
+  /* life-area outlook from the same engine: promise, state now, and the next windows when both KP and Vedic are on */
+  var OUT_T = [['job', 'Career'], ['money', 'Money'], ['married', 'Married life'], ['marriage', 'Marriage'], ['property', 'Property'], ['child', 'Children'], ['study', 'Studies'], ['foreign', 'Foreign'], ['ill', 'Health risk']];
+  /* calibrate to this person: "high" means the top 20% of their own lifetime scores for this matter */
+  function calib(c, p, tid) {
+    c._cal = c._cal || {}; if (c._cal[tid]) return c._cal[tid];
+    var ctx = dayCtx(c, p, tid), lo = c.birth.getTime() + (tid === 'ill' || tid === 'study' ? 2 : 18) * 365.25 * DAY, hi = c.birth.getTime() + 65 * 365.25 * DAY, all = [];
+    for (var u = lo; u < hi; u += 20 * DAY) all.push(dayState(c, p, tid, new Date(u), ctx).score);
+    all.sort(function (x, y) { return x - y; });
+    return (c._cal[tid] = { ctx: ctx, thr: Math.max(3, all[Math.floor(all.length * 0.8)] || 3), med: all[Math.floor(all.length / 2)] || 0 });
+  }
+  /* share of a date range when the matter is high, and the average score: for a year or a month */
+  function span(c, p, tid, a, b) {
+    var cb = calib(c, p, tid), n = 0, hiN = 0, sum = 0, runs = [], cur = null;
+    for (var t = a.getTime(); t < b.getTime(); t += 4 * DAY) { var d = new Date(t), s = dayState(c, p, tid, d, cb.ctx); n++; sum += s.score;
+      if (s.score >= cb.thr && s.kpOn) { hiN++; if (cur && t - cur.end.getTime() <= 8 * DAY) cur.end = d; else runs.push(cur = { start: d, end: d }); } }
+    runs = runs.filter(function (r) { return r.end - r.start >= 10 * DAY; });
+    var avg = n ? sum / n : 0; /* same rule as the outlook windows: any window of 10+ days in the range makes it "high" */
+    return { high: n ? hiN / n : 0, avg: avg, runs: runs, level: runs.length ? 'high' : avg > cb.med ? 'medium' : 'low', thr: cb.thr, med: cb.med };
+  }
+  function outlook(c, p, now, years, ageY) {
+    years = years || 3; var res = [], a = ageY == null ? 30 : ageY;
+    OUT_T.forEach(function (x) {
+      var tid = x[0]; var wed = p.married != null ? !!p.married : a >= 30; if (tid === 'marriage' && (a < 18 || wed)) return; if (tid === 'married' && !wed) return; if (tid === 'child' && (a < 21 || a > 50)) return; if (tid === 'study' && a > 25) return; if ((tid === 'job' || tid === 'money' || tid === 'property' || tid === 'foreign') && a < 18) return;
+      var cb = calib(c, p, tid), ctx = cb.ctx, thr = cb.thr, med = cb.med, st = dayState(c, p, tid, now, ctx), wins = [], cur = null;
+      st.level = st.score >= thr && st.kpOn ? 'high' : st.score > med ? 'medium' : 'low'; st.thr = thr;
+      for (var t = now.getTime(); t < now.getTime() + years * 365.25 * DAY; t += 4 * DAY) { var d = new Date(t), s2 = dayState(c, p, tid, d, ctx), on = s2.score >= thr && s2.kpOn;
+        if (on) { if (cur && t - cur.end.getTime() <= 8 * DAY) { cur.end = d; cur.peak = Math.max(cur.peak, s2.score); } else { cur = { start: d, end: d, peak: s2.score, lords: s2.lords }; wins.push(cur); } } }
+      wins = wins.filter(function (w) { return w.end - w.start >= 10 * DAY || w.peak >= 4.5; }).slice(0, 4);
+      res.push({ id: tid, l: x[1], promise: ctx.promise, now: st, wins: wins, bad: tid === 'ill' });
+    });
+    return res;
+  }
+  return { outlook: outlook, span: span, calib: calib, dayState: dayState, dayCtx: dayCtx, vedicAnswer: vedicAnswer, KP4: KP4, TOPICS: TOPICS, topicsFor: topicsFor, topic: topic, answer: answer, REM: REM, PN: PN };
 }
 if (typeof module !== 'undefined') module.exports = makeConsult;

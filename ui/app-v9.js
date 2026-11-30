@@ -108,6 +108,10 @@ function v9Medical(p, c, now) {
   var k = c.k, age = ltAge(p), kid = age != null && age < 14, R = maOf(p), h = '';
   h += '<p class="v9intro">Medical astrology only: what the chart shows about the body and when care is needed. A doctor diagnoses and treats; this guides timing and prevention.</p>';
   h += v9card('Vitality: lagna, Sun and Moon', '<p><b>' + esc(R.lagna.word) + '.</b></p><ul class="v9list">' + R.lagna.tests.map(function (t) { return '<li class="' + (t.ok ? 'g' : 'r') + '">' + esc(t.t) + ' (' + esc(t.ok ? t.good : t.bad) + ')</li>'; }).join('') + '</ul>' + (R.lights && R.lights.text ? '<p class="v9note">' + esc(R.lights.text) + '</p>' : ''));
+  /* the same engine as the customer health answer */
+  try { var oi = v9OutlookOf(p, c, now).filter(function (x) { return x.id === 'ill'; })[0];
+    if (oi) h += v9card('Illness houses now (KP + Vedic)', '<p><span class="v9tag ' + { high: 'r', medium: 'y', low: 'g' }[oi.now.level] + '">' + { high: 'Active now: care needed', medium: 'Partly active: keep routine', low: 'Calm now' }[oi.now.level] + '</span></p><p class="v9note">Running ' + oi.now.lords.map(function (l) { return V9_PN[l]; }).join(' › ') + '. ' + (oi.wins.length ? 'Care windows: ' + oi.wins.slice(0, 3).map(function (w) { return N.dmy(w.start) + ' – ' + N.dmy(w.end); }).join('; ') + '.' : 'No high-risk window in the next 3 years.') + ' Measured against this person\'s own lifetime: active means the top 20% of their periods for illness houses 6, 8 and 12.</p>');
+  } catch (e) { }
   /* disease houses */
   var rows = [1, 6, 8, 12].map(function (hh) { var lord = J.RULER[(k.ascSign + hh - 1) % 12], occ = k.planets.filter(function (q) { return q.house === hh; }).map(function (q) { return V9_PN[q.code]; }), asp = k.planets.filter(function (q) { return J.aspectedHouses(q.code, q.house).indexOf(hh) >= 0; }).map(function (q) { return V9_PN[q.code]; }); return '<tr><td><b>' + v9nth(hh) + '</b><small>' + ['', 'body', '', '', '', '', 'illness', '', 'chronic, surgery', '', '', '', 'hospital, sleep'][hh] + '</small></td><td>' + V9_PN[lord] + ' in ' + v9nth(k.P[lord].house) + '</td><td>' + (occ.join(', ') || '–') + '</td><td>' + (asp.join(', ') || '–') + '</td></tr>'; }).join('');
   h += v9card('Health houses', '<div class="tw"><table class="v9tab"><tr><th>House</th><th>Lord</th><th>In it</th><th>Aspected by</th></tr>' + rows + '</table></div><p class="v9note">The 6th shows illness, the 8th long or sudden problems and surgery, the 12th hospital stays and sleep. Malefics there, or their lords in each other\'s houses, mark the areas to watch.</p>');
@@ -260,3 +264,44 @@ IC.c = IC.kundli;
   var tb = window.trikaalBack; window.trikaalBack = function () { var p = parts(); if (p[0] === 'c' && p.length < 2 && !$('#scrim')) return 'false'; return tb(); };
 })();
 render();
+
+/* ---------- one engine everywhere: life areas now and next (CONSULT.outlook / span) ---------- */
+var V9_OLW = { high: ['Active now', 'g'], medium: ['Partly active', 'y'], low: ['Quiet now', 'n'] };
+function v9OutlookOf(p, c, now) { var k = p.id + '|' + dkey(now); U.v9ol = U.v9ol || {}; if (!U.v9ol[k]) U.v9ol[k] = CONSULT.outlook(c, p, now, 3, ltAge(p)); return U.v9ol[k]; }
+function v9Outlook(p, c, now) {
+  var ol = v9OutlookOf(p, c, now), pw = { promised: 'promised', weak: 'weakly promised', obstacles: 'promised with obstacles', spoiled: 'blocked', denied: 'not promised' }, vw = { strong: 'strong', yes: 'yes', effort: 'with effort', weak: 'weak' };
+  return v9card('Life areas: now and next 3 years', '<div class="v9ol">' + ol.map(function (x) {
+    var lv = x.now.level, w = x.bad ? { high: ['Care needed now', 'r'], medium: ['Some care', 'y'], low: ['Calm now', 'g'] }[lv] : V9_OLW[lv];
+    return '<div><div class="v9olh"><b>' + x.l + '</b><span class="v9tag ' + w[1] + '">' + w[0] + '</span></div><small>Birth chart: KP ' + (pw[x.promise.kp] || x.promise.kp) + ', Vedic ' + (vw[x.promise.ve] || x.promise.ve) + '</small><p>' + (x.wins.length ? (x.bad ? 'Care windows: ' : 'Windows: ') + x.wins.slice(0, 3).map(function (w) { return N.dmy(w.start) + ' – ' + N.dmy(w.end); }).join('; ') : (x.bad ? 'No high-risk window in 3 years.' : 'No strong window in 3 years.')) + '</p></div>';
+  }).join('') + '</div><p class="v9note">One engine for every screen: a window opens when the KP period lords can deliver the matter and the Vedic dasha and Jupiter–Saturn transit agree, at a level reached on only 20% of this person\'s life. Tap Ask for the full working on any area.</p>');
+}
+(function () {
+  var s0 = v9Stand; v9Stand = function (p, c, now, sb) { var h = s0(p, c, now, sb); try { h += v9Outlook(p, c, now); } catch (e) { if (window.console) console.error(e); } return h; };
+  /* the AI gets the same engine output and must not contradict it */
+  var pk = packOf; packOf = function (p) {
+    var s = pk(p);
+    try { var c = calcP(p), now = new Date(), ol = v9OutlookOf(p, c, now);
+      s += '\n\n=== TRIKAAL ENGINE: LIFE AREAS (KP + Vedic, computed by rule; use these dates, do not contradict them) ===\n' + ol.map(function (x) { return x.l + ': birth-chart promise KP ' + x.promise.kp + ', Vedic ' + x.promise.ve + '; now ' + x.now.level + ' (score ' + x.now.score.toFixed(1) + ', running ' + x.now.lords.map(function (l) { return V9_PN[l]; }).join('>') + '); windows: ' + (x.wins.map(function (w) { return ltD(w.start) + ' to ' + ltD(w.end); }).join(', ') || 'none in 3 years'); }).join('\n');
+    } catch (e) { }
+    return s;
+  };
+  /* Varshphal: life-area verdicts for the year come from the same engine (Tajik months stay as a second view) */
+  var vo = varshOutcome; varshOutcome = function (p, c, now, a) {
+    var o = vo(p, c, now, a);
+    try { var A = o.vp.at, B = o.vp.end, kid = (ltAge(p) || 30) < 14;
+      var MAP = kid ? [['study', 'Studies'], ['ill', 'Health']] : [['job', 'Career'], ['money', 'Money'], ['property', 'Home & property'], [(a >= 30 || p.married) ? 'married' : 'marriage', 'Relationships'], ['ill', 'Health']];
+      var areas = MAP.map(function (m) { var sp = CONSULT.span(c, p, m[0], A, B), bad = m[0] === 'ill', lv = sp.level;
+        var w = bad ? { high: ['Careful', 'b'], medium: ['Mixed', 'm'], low: ['Good', 'g'] }[lv] : { high: ['Good', 'g'], medium: ['Mixed', 'm'], low: ['Careful', 'b'] }[lv];
+        var rs = sp.runs.slice(0, 2).map(function (r) { return v9mon(r.start) === v9mon(r.end) ? v9mon(r.start) : v9mon(r.start) + ' – ' + v9mon(r.end); }).join(' and ');
+        var line = bad ? { high: 'care needed ' + rs + '; regular check-ups', medium: 'some sensitive periods; keep routine', low: 'health periods are calm this year' }[lv]
+          : { high: 'window ' + rs + ': act in it', medium: 'partly supported; steady effort pays', low: 'not a strong year for this; plan, do not force' }[lv];
+        return { t: m[1], w: w, line: line, why: 'KP + Vedic engine over ' + N.dmy(A) + ' – ' + N.dmy(B) }; });
+      var sc = areas.reduce(function (s, x) { return s + ({ g: 1, m: 0, b: -1 })[x.w[1]]; }, 0);
+      o.areas = areas; o.verdict = sc >= 2 ? ['A good year', 'g'] : sc <= -2 ? ['A testing year', 'b'] : ['A mixed year', 'm'];
+      o.tell[0] = o.verdict[0] + ' (' + N.dmy(A) + ' – ' + N.dmy(B) + ') by the KP + Vedic engine. ' + areas.filter(function (x) { return x.w[1] === 'g'; }).map(function (x) { return x.t; }).join(', ') + (areas.some(function (x) { return x.w[1] === 'g'; }) ? ' look supported.' : '');
+      o.tell[1] = 'Months below are the Tajik (Mudda dasha) view of the same year.';
+    } catch (e) { if (window.console) console.error(e); }
+    return o;
+  };
+})();
+(function () { var st = document.createElement('style'); st.textContent = '.v9ol>div{padding:9px 0;border-top:1px solid var(--line)}.v9ol>div:first-child{border:0;padding-top:0}.v9olh{display:flex;justify-content:space-between;align-items:center;gap:8px}.v9olh b{font-size:15px}.v9ol small{display:block;color:var(--mut);font-size:12px;margin-top:2px}.v9ol p{margin:4px 0 0!important;font-size:13.5px!important}'; document.head.appendChild(st); })();

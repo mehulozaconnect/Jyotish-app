@@ -56,7 +56,7 @@ OUT.varsh = function (p, c, now) {
   var a = U.vage != null && U.vageFor === p.id ? U.vage : age(p, now), o = varshOutcome(p, c, now, a);
   var h = '<div class="ocard"><div class="olbl">Outcome · year ' + (a + 1) + ' of life</div><div class="overd ' + o.verdict[1] + '">' + o.verdict[0] + '</div>' +
     '<div class="oareas">' + o.areas.map(function (x) { return '<div class="oa ' + x.w[1] + '"><b>' + x.t + '</b><span>' + x.w[0] + '</span><p>' + esc(x.line) + '</p></div>'; }).join('') + '</div>' +
-    '<div class="olbl" style="margin-top:12px">Month by month (Mudda dasha)</div>' + o.months.map(function (m) { return '<div class="omon ' + m.w[1] + (m.now ? ' now' : '') + '"><span class="mono">' + mon(m.d.start) + '–' + mon(m.d.end) + '</span><b>' + PN[m.d.lord] + '</b><p>' + esc(m.line) + (m.now ? ' · <b>now</b>' : '') + '</p></div>'; }).join('');
+    '<div class="olbl" style="margin-top:12px">Month by month (Tajik Mudda dasha)</div>' + o.months.map(function (m) { return '<div class="omon ' + m.w[1] + (m.now ? ' now' : '') + '"><span class="mono">' + mon(m.d.start) + '–' + mon(m.d.end) + '</span><b>' + PN[m.d.lord] + '</b><p>' + esc(m.line) + (m.now ? ' · <b>now</b>' : '') + '</p></div>'; }).join('');
   if (a === age(p, now)) h += '<button class="btn acc wide" style="margin-top:10px" data-go="report/year">Read the full year prediction ›</button>';
   return { html: h, tell: o.tell, ask: 'Explain ' + nm(p) + '\'s Varshphal for year ' + (a + 1) + ' of life (age ' + a + ', ' + N.dmy(o.vp.at) + ' to ' + N.dmy(o.vp.end) + '): outcomes for career, money, health and relationships, and the good and difficult months' };
 };
