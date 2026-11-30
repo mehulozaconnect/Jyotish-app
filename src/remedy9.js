@@ -93,6 +93,46 @@ function makeRemedy9(J, KB, N) {
       fast: !kid && mode !== 'strengthen' ? 'Optional: a light fast or simple meal on ' + KB.FAST[x] + 's.' : '', src: SRC_PACIFY + (mode === 'strengthen' ? ' ' + SRC_GEM : '') };
     return out;
   }
-  return { plan: plan, state: state, role: role, PN: PN, WORSHIP: WORSHIP };
+  /* ---------- one remedy for one problem ----------
+     The planet that decides the matter right now:
+     1. a running period lord (Antardasha, then Pratyantar, then Mahadasha) that works against the matter in KP
+        (signifies its opposing houses more than its supporting ones) is the block now: calm it;
+     2. if the running periods support the matter, help them deliver: strengthen the matter's house lord if it is weak,
+        else the running Antardasha lord, else the karaka. A malefic or node is calmed, never strengthened. */
+  var KEYOF = { married: 'harmony', court: 'legal', surgery: 'surgok' };
+  function forProblem(c, T, now, sb, age, KP4) {
+    now = now || new Date(); var kid = age != null && age < 14, key = KEYOF[T.id] || T.kp[0][0], m = KP4.M[key], D = KP4.deliverers(c.sig, m);
+    var md = J.find(c.maha, now), ad = md && J.find(J.subPeriods(md), now), pd = ad && J.find(J.subPeriods(ad), now);
+    var HL = J.RULER[(c.k.ascSign + T.h - 1) % 12], kar = (T.kar || [])[0], pick = null, why = [], mode, alt = [];
+    function hs(x) { return (D[x].s || []).join(', ') || 'no houses'; }
+    function blocks(d) { return d && !D[d.lord].ok; }
+    var order = [[ad, 'Antardasha'], [pd, 'Pratyantar'], [md, 'Mahadasha']];
+    for (var i = 0; i < order.length; i++) { var d = order[i][0]; if (d && blocks(d) && !(order[i][1] === 'Pratyantar' && d.end - now < 20 * 864e5)) {
+      pick = d.lord; mode = 'pacify';
+      why.push(PN[pick] + ' runs the ' + order[i][1] + ' now, till ' + fmt(d.end) + '.');
+      why.push('In KP it signifies houses ' + hs(pick) + '. For ' + T.ev + ' the supporting houses are ' + m.fav.join(', ') + ' and the opposing ones ' + m.bad.join(', ') + ', so ' + PN[pick] + ' holds the matter back in this period.');
+      var pr0 = role(c, pick); if (['lagna', 'benefic', 'yogakaraka'].indexOf(pr0.kind) >= 0) why.push(PN[pick] + ' is your ' + pr0.t.split(' for ')[0] + ', so this remedy calms its difficult side through mantra; it does not weaken the planet, and its gemstone is not changed.');
+      why.push('Calming the planet that runs now gives the quickest relief; the other periods already support the matter or end soon.');
+      break; } }
+    if (!pick) {
+      var hst = state(c, HL, sb), hro = role(c, HL), aro = ad ? role(c, ad.lord) : null;
+      why.push('The running periods (' + [md, ad, pd].filter(Boolean).map(function (d) { return PN[d.lord]; }).join(' › ') + ') support this matter in KP: none of them signifies mainly the opposing houses.');
+      if (hst.weak >= 1 && ['malefic', 'mixed'].indexOf(hro.kind) < 0) { pick = HL; mode = 'strengthen'; why.push(PN[HL] + ' rules the ' + nth(T.h) + ' house of this matter and is weak (' + hst.why.join(', ') + '). Strengthening it lets the period deliver fully.'); }
+      else if (ad && aro.kind !== 'node' && ['malefic', 'mixed'].indexOf(aro.kind) < 0) { pick = ad.lord; mode = 'strengthen'; why.push(PN[ad.lord] + ' runs the Antardasha (till ' + fmt(ad.end) + ') and can give this result (it signifies ' + hs(ad.lord) + '). Strengthening it helps it deliver now.'); }
+      else if (ad) { pick = ad.lord; mode = 'pacify'; why.push(PN[ad.lord] + ' runs the Antardasha and can give this result, but as a ' + aro.t + ' it is calmed rather than strengthened, so it gives without side effects.'); }
+      else { pick = kar || HL; mode = 'strengthen'; why.push(PN[pick] + ' is the natural significator (karaka) of this matter.'); }
+    }
+    var tm = KP4.timing(c.sig, m, J.dashas(c.birth, c.kp.P.Mo.lon), now, 3, []), w = tm.windows.slice().sort(function (a, b) { return b.sc - a.sc; })[0];
+    var mt = KB.MANTRA[pick], dn = KB.DAAN[pick], wo = WORSHIP[pick], day = KB.FAST[pick].split(' or ')[0];
+    var main = kid ? 'A parent chants ' + NAME_MANTRA[pick] + ' 11 times every morning for the child, for 40 days, starting this ' + day + '.'
+      : mode === 'pacify' ? 'Chant ' + mt[0] + ' 108 times (one mala) every morning after bathing, for 40 days, starting this ' + day + '.'
+      : 'Chant ' + mt[0] + ' 108 times (one mala) every morning facing east, for 40 days, starting this ' + day + '.';
+    return { key: key, code: pick, name: PN[pick], mode: mode, label: mode === 'pacify' ? 'Calm' : 'Strengthen', main: main, why: why,
+      mt: kid ? NAME_MANTRA[pick] : mt[0], give: dn[0] + (kid ? ', given by a parent' : ''), day: day, simple: 'If the full mantra is hard: ' + NAME_MANTRA[pick] + ', 108 times.',
+      more: { worship: wo[0], daan: dn[0] + ', on a ' + dn[1].split(' or ')[0] + (kid ? ', given by a parent' : ''), conduct: CONDUCT[pick] },
+      when: w ? 'Results are expected to show in the ' + PN[w.ad] + '–' + PN[w.pd] + ' period, ' + fmt(w.start) + ' to ' + fmt(w.end) + '.' : '',
+      src: 'Mantra japa for a planet: Brihat Parashara Hora Shastra, Graha Shanti chapter. Choice of planet: KP significators of the running periods and the Parashari house lord.', ad: ad, D: D, m: m };
+  }
+  return { plan: plan, forProblem: forProblem, state: state, role: role, PN: PN, WORSHIP: WORSHIP };
 }
 if (typeof module !== 'undefined') module.exports = makeRemedy9;

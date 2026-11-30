@@ -1,7 +1,7 @@
 /* Trikaal 9: one client view. Sections: Overview (where the chart stands), Planets, Medical, Ask, KP (four-step), Remedies.
    Every verdict shows its working. Engines: KP4 (src/kp4.js), CONSULT (Vedic + KP answers), MA (medical), R9 (remedies). */
 var R9 = makeRemedy9(J, KB, N), V9_PN = CONSULT.PN, V9_SG = J.SIGNS;
-var V9_SECS = [['ov', 'Overview'], ['pl', 'Planets'], ['med', 'Medical'], ['ask', 'Ask'], ['kp', 'KP'], ['rem', 'Remedies']];
+var V9_SECS = [['ov', 'Overview'], ['pl', 'Planets'], ['med', 'Medical'], ['ask', 'Ask'], ['kp', 'KP'], ['rem', 'Remedies'], ['learn', 'Learn']];
 var V9_HT = ['', 'self, body, confidence', 'family, money, speech', 'courage, effort, siblings', 'home, mother, vehicles, peace', 'children, study, creativity', 'work routine, health, rivals, loans', 'marriage, partners, deals', 'sudden events, chronic matters, research', 'luck, father, teachers, long travel', 'career, status, authority', 'income, gains, friends', 'expenses, sleep, foreign, moksha'];
 function v9nth(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
 function v9mon(d) { return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()] + ' ' + d.getFullYear(); }
@@ -16,11 +16,11 @@ function v9head(p, c, sec) {
   return '<header class="v9top"><div class="v9row"><div><h1>' + esc(p.name) + '</h1><small>' + esc(birthLine(p)) + '</small><small>' + V9_SG[k.ascSign] + ' lagna ' + k.ascDeg + ' · ' + V9_SG[k.P.Mo.sign] + ' Moon · ' + esc(k.P.Mo.nak.name) + '</small></div><button class="v9pick" data-act="pickPerson">Change</button></div>' +
     '<nav class="v9sec" id="v9sec">' + V9_SECS.map(function (s) { return '<button data-go="c/' + s[0] + '" class="' + (s[0] === sec ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</nav></header>';
 }
-function ClientScreen(sec) {
+function ClientScreen(sec, sub) {
   var p = curP(); if (!p) return noPerson();
   sec = V9_SECS.some(function (s) { return s[0] === sec; }) ? sec : 'ov';
   var c = calcP(p), now = new Date(), body;
-  body = { ov: v9Overview, pl: v9Planets, med: v9Medical, ask: v9Ask, kp: v9KP, rem: v9Rem }[sec](p, c, now);
+  body = { ov: v9Overview, pl: v9Planets, med: v9Medical, ask: v9Ask, kp: v9KP, rem: v9Rem, learn: v9Learn }[sec](p, c, now, sub);
   return '<div class="v9">' + v9head(p, c, sec) + '<div class="v9pad">' + body + '</div><div style="height:84px"></div></div>';
 }
 
@@ -171,20 +171,32 @@ ACT.k9natal = function () { var q = ($('#k9q') || {}).value; U.k9 = { key: q, n:
 
 /* ---------- Remedies ---------- */
 function v9Rem(p, c, now) {
-  var age = ltAge(p), R = R9.plan(c, now, sbOf(c), age), tr = DB.remtrack || {}, today = dkey(now), h = '';
-  h += '<p class="v9intro">Chosen from this chart in order of need: the running dasha lords first, then Saturn\'s transit, a weak lagna lord or yogakaraka, and doshas. Each shows why.</p>';
-  R.items.forEach(function (r, i) {
-    var key = p.id + '|' + r.code, t = tr[key], day = t ? Math.floor((new Date(today) - new Date(t.from)) / 864e5) + 1 : 0, doneToday = t && (t.done || []).indexOf(today) >= 0;
-    h += '<section class="v9c v9rem"><h3>' + (i + 1) + '. <span class="pc-' + r.code + '">' + r.name + '</span><i class="v9tag ' + (r.mode === 'strengthen' ? 'g' : 'r') + '">' + r.label + '</i></h3>' +
-      '<ul class="v9why">' + r.why.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>' +
-      '<dl class="v9rr"><dt>Mantra</dt><dd>' + esc(r.mantra) + '</dd><dt>Worship</dt><dd>' + esc(r.worship) + '</dd><dt>Daan</dt><dd>' + esc(r.daan) + '</dd><dt>Conduct</dt><dd>' + esc(r.conduct) + '</dd><dt>Gemstone</dt><dd class="' + (r.gemOk ? 'g' : '') + '">' + esc(r.gem) + '</dd>' + (r.fast ? '<dt>Fast</dt><dd>' + esc(r.fast) + '</dd>' : '') + '</dl>' +
-      '<p class="v9src">' + esc(r.src) + '</p>' +
-      '<div class="v9track">' + (t ? '<span>Day ' + Math.min(day, 40) + ' of 40 · done ' + (t.done || []).length + ' days</span><button class="v9btn' + (doneToday ? ' sec' : '') + '" data-act="r9done" data-k="' + esc(key) + '">' + (doneToday ? 'Done today ✓' : 'Mark today done') + '</button>' : '<button class="v9btn sec" data-act="r9start" data-k="' + esc(key) + '">Start 40-day tracker</button>') + '</div></section>';
-  });
-  var dz = R.doshas.filter(function (d) { return !/cancel/i.test(d.t); }); if (dz.length) h += v9card('Doshas', dz.map(function (d) { return '<div class="v9area"><b>' + esc(d.t) + '</b><span class="v9tag ' + (d.on ? 'r' : 'y') + '">' + (d.on ? 'Active' : 'Reduced') + '</span><p>' + esc(d.why) + '</p><p class="v9note">' + (d.k === 'Manglik' ? 'Traditional remedy: Hanuman Chalisa daily and Mangal daan on Tuesdays; in matching, a partner with a similar Mars placement balances it.' : 'Traditional remedy: Om Namah Shivaya or the Mahamrityunjaya mantra daily, and Naag Panchami worship; a Kaal Sarp shanti puja may be done at a Shiva temple.') + '</p></div>'; }).join(''));
-  h += '<section class="v9c v9honest"><p>No remedy can be guaranteed. These are the classical prescriptions, given for reasons you can check above. Use the tracker: record what the client did and what changed, so you build your own record of what works.</p></section>';
+  var age = ltAge(p), tid = U.r9t, tr = DB.remtrack || {}, today = dkey(now), h = '';
+  h += '<p class="v9intro">Pick the problem the client wants solved. The app chooses the one planet that decides it right now and gives one remedy for it, with the reason.</p>';
+  h += v9card('What is the problem?', '<div class="v9topics">' + CONSULT.topicsFor(age || 30).map(function (t) { return '<button data-act="r9t" data-v="' + t.id + '" class="' + (t.id === tid ? 'on' : '') + '">' + esc(t.l) + '</button>'; }).join('') + '</div>');
+  if (!tid) return h;
+  var T = CONSULT.topic(tid), r = R9.forProblem(c, T, now, sbOf(c), age, CONSULT.KP4), key = p.id + '|' + tid + '|' + r.code, t = tr[key];
+  var day = t ? Math.floor((new Date(today) - new Date(t.from)) / 864e5) + 1 : 0, doneToday = t && (t.done || []).indexOf(today) >= 0;
+  h += '<section class="v9c v9one"><div class="v9onet"><span>The remedy for ' + esc(T.l.toLowerCase()) + '</span><i class="v9tag ' + (r.mode === 'strengthen' ? 'g' : 'r') + '">' + r.label + ' <b class="pc-' + r.code + '">' + r.name + '</b></i></div>' +
+    '<p class="v9main">' + esc(r.main) + '</p><p class="v9note" style="margin-top:0!important">' + esc(r.simple) + '</p>' +
+    '<h4>Why ' + r.name + '</h4><ol class="v9why">' + r.why.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ol>' +
+    (r.when ? '<p class="v9note">' + esc(r.when) + '</p>' : '') +
+    '<div class="v9track">' + (t ? '<span>Day ' + Math.min(day, 40) + ' of 40 · done ' + (t.done || []).length + ' days</span><button class="v9btn' + (doneToday ? ' sec' : '') + '" data-act="r9done" data-k="' + esc(key) + '">' + (doneToday ? 'Done today ✓' : 'Mark today done') + '</button>' : '<button class="v9btn" data-act="r9start" data-k="' + esc(key) + '">Start 40-day tracker</button>') + '</div>' +
+    '<details class="v9more"><summary>If the client wants to do more</summary><dl class="v9rr"><dt>Worship</dt><dd>' + esc(r.more.worship) + '</dd><dt>Daan</dt><dd>' + esc(r.more.daan) + '</dd><dt>Conduct</dt><dd>' + esc(r.more.conduct) + '</dd></dl></details>' +
+    '<p class="v9src">' + esc(r.src) + '</p></section>';
+  h += '<section class="v9c v9honest"><p>No remedy can be guaranteed. This one is chosen for a reason you can check above. Record whether the client did it and what changed, so you build your own record.</p></section>';
   return h;
 }
+ACT.r9t = function (el) { U.r9t = el.dataset.v; rerender(true); };
+/* the customer answer also gives one remedy, chosen the same way */
+(function () {
+  var a0 = CONSULT.answer; CONSULT.answer = function () {
+    var out = a0.apply(this, arguments);
+    try { var c = arguments[0], p = arguments[1], r = R9.forProblem(c, out.T, arguments[3] || new Date(), sbOf(c), ltAge(p), CONSULT.KP4), rm = CONSULT.REM[r.code];
+      out.rem.planets = [{ planet: r.code, mode: r.mode === 'pacify' ? 'pacify' : 'strengthen', why: ['KP: ' + r.why.join(' ')], day: r.day, mantra: r.mt, give: r.give, act: 'Every morning for 40 days, starting this ' + r.day + '. ' + r.more.conduct.replace(/\.$/, ''), one: r }]; } catch (e) { if (window.console) console.error(e); }
+    return out;
+  };
+})();
 ACT.r9start = function (el) { DB.remtrack = DB.remtrack || {}; DB.remtrack[el.dataset.k] = { from: dkey(new Date()), done: [] }; save(); toast('Tracker started'); rerender(true); };
 ACT.r9done = function (el) { var t = (DB.remtrack || {})[el.dataset.k]; if (!t) return; var d = dkey(new Date()), i = (t.done = t.done || []).indexOf(d); if (i >= 0) t.done.splice(i, 1); else t.done.push(d); save(); rerender(true); };
 
@@ -224,6 +236,9 @@ ACT.r9done = function (el) { var t = (DB.remtrack || {})[el.dataset.k]; if (!t) 
     '.v9det summary{font:600 15px Eczar,Georgia,serif;cursor:pointer}.v9det .tw{margin-top:10px}' +
     '.v9rem h3{font-size:18px}.v9why{margin:0 0 10px;padding-left:18px;font-size:13.5px;line-height:1.45;color:#3E4E4C}.v9rr{display:grid;grid-template-columns:76px 1fr;gap:6px 10px;margin:0;font-size:13.5px;line-height:1.45}.v9rr dt{color:var(--mut);font-weight:700;font-size:12px}.v9rr dd{margin:0}.v9rr dd.g{color:var(--gfg);font-weight:600}' +
     '.v9src{font-size:12px!important;color:var(--mut);margin-top:9px!important}.v9track{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--mut)}.v9honest p{font-size:13.5px!important;color:var(--mut)}' +
+    '.v9topics button.on{background:var(--ink2);color:#fff;border-color:var(--ink2)}.v9topics button.ok{background:var(--gbg);color:var(--gfg);border-color:var(--leaf)}.v9topics button.no{background:var(--rbg);color:var(--rfg)}' +
+    '.v9one{border:2px solid var(--tur)}.v9onet{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.v9onet>span{font:600 13px Mukta,sans-serif;color:var(--mut)}.v9onet .v9tag{font-size:14px;padding:4px 10px}.v9main{font:600 17px Eczar,Georgia,serif!important;line-height:1.45!important}.v9one h4{margin:12px 0 4px;font:600 14px Mukta,sans-serif}.v9more{margin-top:12px;border-top:1px solid var(--line);padding-top:9px}.v9more summary{font:600 13.5px Mukta,sans-serif;color:var(--ink2)}.v9more dl{margin-top:8px}' +
+    '.v9prog{height:8px;border-radius:4px;background:#E2E8E6;overflow:hidden;margin:0 2px}.v9prog i{display:block;height:100%;background:var(--leaf)}.v9steps{margin:0;padding-left:20px;font-size:14.5px;line-height:1.55}.v9steps li{margin-bottom:7px}.v9live{background:#F7F3E8;border-color:#EADFC2}.v9nav2{display:flex;justify-content:space-between;gap:8px;margin-top:4px}.v9nav2 .v9btn{flex:1}' +
     '.v9 .pc-La{color:#D99A1E}.v9 h3 .pc-Su,.v9 .v9rem .pc-Su{color:#C23B22}.v9 h3 .pc-Mo{color:#3A6EA5}.v9 h3 .pc-Ma{color:#B8312F}.v9 h3 .pc-Me{color:#2F7D4F}.v9 h3 .pc-Ju{color:#B07A10}.v9 h3 .pc-Ve{color:#8A3FA0}.v9 h3 .pc-Sa{color:#1F3B66}.v9 h3 .pc-Ra{color:#6B4E2E}.v9 h3 .pc-Ke{color:#7A6A55}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();
@@ -237,7 +252,7 @@ IC.c = IC.kundli;
     var pr = parts(), scr = pr[0];
     if (!pr.length) { location.hash = me() || (DB.people || []).length ? '#/c' : '#/people'; return; }
     if (scr !== 'c') return r0();
-    applySettings(); var html; try { html = ClientScreen(pr[1]); } catch (e) { html = '<div class="empty"><h2>Something went wrong</h2>' + esc(e.message) + '<br><br><button class="btn" data-go="c">Back</button></div>'; if (window.console) console.error(e); }
+    applySettings(); var html; try { html = ClientScreen(pr[1], pr[2]); } catch (e) { html = '<div class="empty"><h2>Something went wrong</h2>' + esc(e.message) + '<br><br><button class="btn" data-go="c">Back</button></div>'; if (window.console) console.error(e); }
     $('#app').innerHTML = html; $('#nav').innerHTML = NAVS.map(function (x) { return '<button data-go="' + x[0] + '" class="' + (x[0] === scr ? 'on' : '') + '">' + icon(x[0]) + x[1] + '</button>'; }).join('');
     document.body.setAttribute('data-scr', 'c'); var fb = document.getElementById('askfab'); if (fb) fb.remove();
     var t = document.querySelector('.v9sec .on'); if (t && t.scrollIntoView) t.scrollIntoView({ block: 'nearest', inline: 'center' });
