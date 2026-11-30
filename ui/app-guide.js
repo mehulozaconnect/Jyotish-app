@@ -94,7 +94,7 @@ function gKP(a, c, p) {
     so: a.T.med ? (nk.status === 'off' ? 'Right now the period lords point to illness: care is needed now.' : nk.status === 'on' ? 'Right now the period lords support recovery.' : 'Right now the period is mixed for health.') : (nk.status === 'on' ? 'The matter is active now.' : nk.status === 'off' ? 'The matter is blocked for now.' : 'The present period is mixed.') });
   if (a.kp.rp) S.push({ t: 'Ruling planets', chart: { id: 'KP', hl: [], hp: a.kp.rp.set }, learn: 'Ruling planets at the moment of the question confirm the answer and pick the timing: of the possible periods, the one run by ruling planets is chosen.', read: [{ k: 'i', t: a.kp.rp.t }] });
   S.push({ t: 'When it happens', chart: { id: 'KP', hl: main.fav, hp: main.windows.map(function (w) { return w.pd; }) }, learn: 'Timing: a period where the Dasha, Bhukti and Antara lords all signify the supporting houses. Windows run by ruling planets are the most likely.',
-    read: main.windows.length ? main.windows.map(function (w) { return { k: w.rank === 2 ? 'g' : 'i', t: N.dmy(w.start) + ' to ' + N.dmy(w.end) + ': ' + CQ_PN[w.md] + '–' + CQ_PN[w.ad] + '–' + CQ_PN[w.pd] + (w.rp && w.rp.length ? ' (ruling planet ★)' : '') + '.' }; }) : [{ k: 'i', t: 'No period in the next 6 years where all three lords support it.' }] });
+    read: main.windows.length ? main.windows.map(function (w) { return { k: w.rank === 2 ? 'g' : 'i', t: N.dmy(w.start) + ' to ' + N.dmy(w.end) + ': ' + CQ_PN[w.md] + '–' + CQ_PN[w.ad] + '–' + CQ_PN[w.pd] + cqSk(w) + (w.rp && w.rp.length ? ' (ruling planet ★)' : '') + '.' }; }) : [{ k: 'i', t: 'No period in the next 6 years where all three lords support it.' }] });
   return S;
 }
 function gTell(a, sys) {
@@ -102,7 +102,7 @@ function gTell(a, sys) {
   if (sys === 'k') {
     var ch = a.kp.checks[0], src = a.kp.horary ? 'KP Prashna' : 'KP';
     if (T.surgery) { var r = a.kp.checks[1]; t = (ch.tone === 'bad' ? src + ' does not clearly show surgery; if it is not urgent, a second opinion is worth taking. ' : src + ' shows surgery; if the doctor advises it, going ahead is right. ') + (r && r.tone === 'good' ? 'Recovery is promised' : 'Recovery needs extra care') + (r && r.windows[0] ? '; better period: ' + soon(r.windows[0]) + '.' : '.'); }
-    else { var w = ch.windows[0]; t = (ch.tone === 'good' ? 'Yes. ' + src + ' promises ' + ev + '.' : ch.tone === 'bad' ? src + ' does not promise ' + ev + ' at present.' : Ev + ' is shown in ' + src + ', but with delay or obstacles.') + (w ? ' ' + (ch.tone === 'bad' ? 'Only chance' : 'Most likely') + ': ' + soon(w) + ' (' + CQ_PN[w.md] + '–' + CQ_PN[w.ad] + '–' + CQ_PN[w.pd] + ').' : ''); }
+    else { var w = ch.windows[0]; t = (ch.tone === 'good' ? 'Yes. ' + src + ' promises ' + ev + '.' : ch.tone === 'bad' ? src + ' does not promise ' + ev + ' at present.' : Ev + ' is shown in ' + src + ', but with delay or obstacles.') + (w ? ' ' + (ch.tone === 'bad' ? 'Only chance' : 'Most likely') + ': ' + soon(w) + ' (' + CQ_PN[w.md] + '–' + CQ_PN[w.ad] + '–' + CQ_PN[w.pd] + cqSk(w) + ').' : ''); }
     if (T.med && a.now.kp.status === 'off') t = 'Right now the period lords signify 6, 8 and 12, so health needs care now. ' + t;
   } else {
     var ve = a.ve, vw = ve.windows.filter(function (x) { return x.dt; })[0] || ve.windows[0];

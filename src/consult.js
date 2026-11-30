@@ -102,7 +102,7 @@ function makeConsult(J, C, N) {
     });
     var rpNote = null;
     if (rp) {
-      var main = checks[0], favRP = rp.set.filter(function (x) { var s = sigAll.sig[x] || []; return hit(main.fav, s).length > hit(main.neg, s).length; });
+      var main = checks[0], DLV = KP4.deliverers(sigAll, main.kp4.m), favRP = rp.set.filter(function (x) { return DLV[x] && DLV[x].ok; }); /* same rule as the timing windows */
       rpNote = { set: rp.set, fav: favRP, t: 'Ruling planets at the time of the question: ' + rp.set.map(function (x) { return PN[x]; }).join(', ') + '. ' + (main.level === 'no' ? 'They cannot give what the cusp sub lord does not promise.' : favRP.length ? list(favRP.map(function (x) { return PN[x]; })) + (favRP.length > 1 ? ' signify' : ' signifies') + ' the supporting houses: windows in their periods (marked ★) are the most likely.' : 'None of them clearly signifies the supporting houses: the result is not ready yet; expect it later.') };
       
     }
@@ -251,7 +251,7 @@ function makeConsult(J, C, N) {
   }
 
   /* ---------- the answer to tell the customer ---------- */
-  function fmtW(w, dmy) { return dmy(w.start) + ' to ' + dmy(w.end); }
+  function fmtW(w, dmy) { var k = w.kp || w, sk = k && k.sk; return dmy(w.start) + ' to ' + dmy(w.end) + (sk && sk.end > w.start && sk.start < w.end ? ' (closest: ' + PN[sk.lord] + ' Sookshma, ' + dmy(new Date(Math.max(sk.start, w.start))) + ' to ' + dmy(new Date(Math.min(sk.end, w.end))) + ')' : ''); }
   function combine(T, kp, ve, dmy, nw) {
     var main = kp.checks[0], kv = { strong: 1, yes: 0.85, open: 0.6, mixed: 0.6, blocked: 0.4, no: 0.1 }[main.level], vv = { strong: 1, yes: 0.8, effort: 0.5, weak: 0.2 }[ve.level];
     var agree = (kv >= 0.6 && vv >= 0.5) || (kv < 0.5 && vv < 0.5), conf = agree ? (Math.min(kv, vv) >= 0.8 || Math.max(kv, vv) < 0.3 ? 'High' : 'Medium') : 'Low';
@@ -272,7 +272,7 @@ function makeConsult(J, C, N) {
       t = (kv >= 0.6 && vv >= 0.5 ? 'Recovery is promised in the chart. ' : kv < 0.5 && vv < 0.5 ? 'Recovery is slow in this chart; steady long-term care is needed. ' : 'Recovery comes, but slowly and with ups and downs. ') + (w0 ? 'Clear improvement is shown from ' + dmy(w0.start) + ' (' + PN[w0.ad] + '–' + PN[w0.pd] + ' period).' : '');
     } else if (kv >= 0.6 && vv >= 0.5) t = 'Yes, ' + ev + ' is shown in the chart' + (kv >= 0.85 && vv >= 0.8 ? ' clearly' : ', with some effort') + '. ' + (best ? 'Best time: ' + fmtW(best, dmy) + '.' : 'Timing depends on effort; no strong window in the next 6 years.');
     else if (kv < 0.5 && vv < 0.5) t = ev.charAt(0).toUpperCase() + ev.slice(1) + ' does not come easily in this chart. ' + (best ? 'The best chance is ' + fmtW(best, dmy) + ', with effort and the remedies below.' : 'Steady effort and the remedies below are needed.');
-    else t = ev.charAt(0).toUpperCase() + ev.slice(1) + ' is possible but comes with delay or obstacles: KP and Vedic do not fully agree. ' + (best ? 'Best chance: ' + fmtW(best, dmy) + '.' : '');
+    else t = ev.charAt(0).toUpperCase() + ev.slice(1) + ' is possible, but with delay or obstacles. KP and Vedic do not fully agree, so take the timing as a chance, not a promise. ' + (best ? 'Window to try: ' + fmtW(best, dmy) + '.' : '');
     if (T.med && nw) {
       var al = nw.alerts.filter(function (w) { return w.start <= new Date(Date.now() + 3 * DAY) && w.end >= new Date(Date.now() - 2 * DAY); })[0], kOff = nw.kp.status === 'off', vOff = nw.ve.status === 'off';
       if (al || (kOff && vOff)) t = 'Right now health needs real care: ' + (al ? 'a ' + (al.level === 'high' ? 'high-care' : 'watch') + ' window runs ' + dmy(al.start) + ' to ' + dmy(al.end) + ', and ' : '') + (kOff ? 'the running period lords signify the illness houses (6, 8, 12)' : 'the running period is linked to the illness houses') + '. Follow the doctor fully and avoid strain until this passes. ' + t;

@@ -15,6 +15,7 @@ function caseAnswer(cs) {
 }
 var CQ_PN = CONSULT.PN;
 function cqWin(w) { return N.dmy(w.start) + ' – ' + N.dmy(w.end); }
+function cqSk(w) { return w.sk ? ' › ' + CQ_PN[w.sk.lord] + ' Sookshma (' + N.dmy(w.sk.start) + ' – ' + N.dmy(w.sk.end) + ')' : ''; }
 function cqIcon(k) { return k === 'g' ? '<i class="cg">✓</i>' : k === 'b' ? '<i class="cb">✗</i>' : '<i>·</i>'; }
 function cqTone(t) { return t === 'good' ? 'g' : t === 'bad' ? 'b' : 'w'; }
 
@@ -73,7 +74,7 @@ function AnswerScreen(id) {
   /* KP */
   h += '<div class="card"><div class="lbl2">' + (a.kp.horary ? 'KP Prashna says (number ' + a.kp.horary.n + ', cast ' + N.dmy(a.kp.horary.at) + ' ' + N.hm(a.kp.horary.at) + (cs.qplace ? ', ' + esc(cs.qplace) : '') + ')' : 'KP says (birth chart)') + '</div>' + a.kp.checks.map(function (ch, i) {
     return (i ? '<hr class="cqhr">' : '') + '<div class="cqck"><b>' + esc(ch.label) + '</b><span class="chip ' + cqTone(ch.tone) + '">' + esc(ch.verdict) + '</span></div><ul class="cqwhy">' + ch.why.map(function (w) { return '<li>' + cqIcon(w.k) + '<span>' + esc(w.t) + '</span></li>'; }).join('') + '</ul>' +
-      (ch.windows.length ? '<div class="lbl3">When (Dasha · Bhukti · Antara)</div>' + ch.windows.map(function (w) { return '<div class="cqwin"><b>' + cqWin(w) + '</b><span>' + CQ_PN[w.md] + ' › ' + CQ_PN[w.ad] + ' › ' + CQ_PN[w.pd] + (w.rp && w.rp.length ? ' · ruling planet ★' : '') + '</span><em class="chip ' + (w.rank === 2 ? 'g' : w.rank === 1 ? 'w' : '') + '">' + (w.rank === 2 ? 'Strongest' : w.rank === 1 ? 'Good' : 'Possible') + '</em></div>'; }).join('') : '<p class="sm">No period in the next 6 years where all the period lords support this.</p>');
+      (ch.windows.length ? '<div class="lbl3">When (Dasha · Bhukti · Antara · Sookshma)</div>' + ch.windows.map(function (w) { return '<div class="cqwin"><b>' + cqWin(w) + '</b><span>' + CQ_PN[w.md] + ' › ' + CQ_PN[w.ad] + ' › ' + CQ_PN[w.pd] + cqSk(w) + (w.rp && w.rp.length ? ' · ruling planet ★' : '') + '</span><em class="chip ' + (w.rank === 2 ? 'g' : w.rank === 1 ? 'w' : '') + '">' + (w.rank === 2 ? 'Strongest' : w.rank === 1 ? 'Good' : 'Possible') + '</em></div>'; }).join('') : '<p class="sm">No period in the next 6 years where all the period lords support this.</p>');
   }).join('') + (a.kp.rp ? '<p class="cqnote">' + esc(a.kp.rp.t) + '</p>' : '') + '<p class="cqnote">KP depends on an exact birth time: a 4-minute error can change a sub lord.</p></div>';
   /* Vedic */
   var ve = a.ve, fs = ve.f.slice().sort(function (x, y) { return Math.abs(y.s) - Math.abs(x.s); });
@@ -98,7 +99,7 @@ function cqPlain(cs, a, full) {
   L.push(T.q + ' — ' + p.name);
   L.push('', cs.ai || a.tell.text, 'Confidence: ' + a.tell.conf.toLowerCase() + (a.tell.agree ? ' (Vedic and KP agree)' : ' (Vedic and KP differ)'));
   if (full) {
-    L.push('', 'KP: ' + a.kp.checks.map(function (ch) { return ch.label + ' ' + ch.verdict + '. ' + ch.why.map(function (w) { return w.t; }).join(' ') + (ch.windows.length ? ' Windows: ' + ch.windows.map(function (w) { return cqWin(w) + ' (' + CQ_PN[w.md] + '–' + CQ_PN[w.ad] + '–' + CQ_PN[w.pd] + ')'; }).join('; ') + '.' : ''); }).join(' '));
+    L.push('', 'KP: ' + a.kp.checks.map(function (ch) { return ch.label + ' ' + ch.verdict + '. ' + ch.why.map(function (w) { return w.t; }).join(' ') + (ch.windows.length ? ' Windows: ' + ch.windows.map(function (w) { return cqWin(w) + ' (' + CQ_PN[w.md] + '–' + CQ_PN[w.ad] + '–' + CQ_PN[w.pd] + (w.sk ? '–' + CQ_PN[w.sk.lord] + ' Sookshma ' + cqWin(w.sk) : '') + ')'; }).join('; ') + '.' : ''); }).join(' '));
     if (a.kp.rp) L.push(a.kp.rp.t);
     L.push('', 'Vedic: ' + a.ve.verdict + '. ' + a.ve.f.map(function (x) { return x.src + ': ' + x.t; }).join(' ') + (a.ve.windows.length ? ' Dasha windows: ' + a.ve.windows.map(function (w) { return cqWin(w) + ' (' + CQ_PN[w.md] + '–' + CQ_PN[w.ad] + ')'; }).join('; ') + '.' : '') + ' ' + a.ve.transit.map(function (x) { return x.t; }).join(' '));
     if (a.ve.surg) L.push('Surgery check: ' + a.ve.surg.iword + '; ' + a.ve.surg.rword + '. ' + a.ve.surg.ind.concat(a.ve.surg.rec).map(function (x) { return x.t; }).join(' '));
