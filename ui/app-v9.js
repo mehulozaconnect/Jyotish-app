@@ -202,7 +202,6 @@ ACT.r9done = function (el) { var t = (DB.remtrack || {})[el.dataset.k]; if (!t) 
 
 /* ---------- styles ---------- */
 (function () {
-  try { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Eczar:wght@500;600&family=Mukta:wght@400;500;600;700&display=swap'; document.head.appendChild(l); } catch (e) { }
   var css = '.v9{--ink:#0E2F33;--ink2:#174A50;--tur:#D99A1E;--sin:#C23B22;--leaf:#2F7D4F;--paper:#F4F6F5;--line:#DDE4E2;--mut:#5E6E6C;--gbg:#E4F1E8;--gfg:#1F5C38;--rbg:#FBE9E5;--rfg:#8E2A18;--ybg:#FBF1DC;--yfg:#7A5208;background:var(--paper);color:var(--ink);font-family:Mukta,var(--sans),sans-serif;min-height:100vh}' +
     '.v9top{background:var(--ink);color:#fff;padding:16px 14px 10px;position:sticky;top:0;z-index:5}.v9row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.v9top h1{font:600 22px Eczar,Georgia,serif;margin:0 0 2px}.v9top small{display:block;opacity:.78;font-size:12.5px;line-height:1.35}' +
     '.v9pick{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:12px;padding:7px 12px;font:600 13px Mukta,sans-serif;flex:none}' +
