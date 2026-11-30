@@ -7,6 +7,7 @@
    - Remedies: for the planet that actually blocks the matter (KP sub lord or Vedic affliction) and for the planet whose period
      gives the result, with the reason written next to each. */
 function makeConsult(J, C, N) {
+  var KP4 = makeKP4(J);
   var PN = { Su: 'Sun', Mo: 'Moon', Ma: 'Mars', Me: 'Mercury', Ju: 'Jupiter', Ve: 'Venus', Sa: 'Saturn', Ra: 'Rahu', Ke: 'Ketu' }, SG = J.SIGNS, DAY = 864e5;
   function nth(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
   function uniq(a) { var o = []; a.forEach(function (x) { if (o.indexOf(x) < 0) o.push(x); }); return o.sort(function (x, y) { return x - y; }); }
@@ -90,22 +91,20 @@ function makeConsult(J, C, N) {
     var rp = null;
     try { rp = J.rulingPlanets(now, lat, lon, tz, 'kp'); } catch (e) { }
     var rps = rp ? rp.set : null;
-    var checks = T.kp.map(function (x) {
-      var jm = N.judgeMatter(sigAll, x[0], maha, now, years, rps), m = jm.m, js = kpJudge(sigAll, m.cusps[0], m), st = js.st, verd = N.VERD[js.level];
-      var why = [];
-      why.push({ k: 'i', t: nth(js.cusp) + ' cusp sub lord is ' + PN[js.csl] + ', in the star of ' + PN[st.star.lord] + '.' });
-      var s12 = uniq(st.planet.houses.concat(st.star.houses));
-      why.push({ k: js.pf.length ? 'g' : 'b', t: PN[js.csl] + ' signifies houses ' + s12.join(', ') + '. ' + (js.pf.length ? 'Supporting houses for this matter: ' + js.pf.join(', ') + '.' : 'None of the supporting houses (' + m.fav.join(', ') + ') are signified.') });
-      if (js.pn.length) why.push({ k: 'b', t: 'It also signifies ' + js.pn.join(', ') + ', which work against it: expect delay, obstacles or a partial result.' });
-      why.push({ k: js.of.length && !js.on.length ? 'g' : js.on.length ? 'b' : 'i', t: 'Result step: its sub lord ' + PN[st.sub.lord] + ' is in the star of ' + PN[st.subStar.lord] + ', which signifies ' + (st.subStar.houses.join(', ') || 'no houses') + (js.of.length && !js.on.length ? ': favourable.' : js.on.length ? ': resists the result.' : '.') });
-      var wins = js.level === 'no' ? [] : T.med ? jm.timing.filter(function (w) { return w.rank >= 1; }).sort(function (a, b) { return a.start - b.start; }).slice(0, 3) : N.topWindows(jm.timing, 3);
-      return { key: x[0], label: x[1], cusp: js.cusp, level: js.level, verdict: verd[0], tone: verd[1], csl: js.csl, why: why, windows: wins, fav: m.fav, neg: m.neg, sig: sigAll, st: st };
+    var checks = T.kp.map(function (x, xi) {
+      var key = T.surgery && xi === 1 ? 'surgok' : x[0], j = KP4.answer(sigAll, chart, maha, key, now, years, rps, hr ? 'horary' : 'natal'), st = sigAll.steps[j.csl], m = j.m;
+      var lv = { promised: j.steps[1].fav.length >= 2 ? 'strong' : 'yes', weak: 'open', obstacles: 'mixed', spoiled: 'blocked', denied: 'no' }[j.level];
+      var why = j.steps.map(function (sp) { return { k: sp.n === 2 || sp.n === 4 ? (sp.fav.length && !sp.bad.length ? 'g' : sp.bad.length && !sp.fav.length ? 'b' : sp.fav.length ? 'i' : 'b') : 'i', t: 'Step ' + sp.n + ': ' + sp.t + (sp.fav.length ? ' Supporting: ' + sp.fav.join(', ') + '.' : '') + (sp.bad.length ? ' Opposing: ' + sp.bad.join(', ') + '.' : '') }; });
+      why.push({ k: j.ok ? 'g' : 'b', t: j.why });
+      var ws = j.timing.windows.map(function (w, i) { return { md: w.md, ad: w.ad, pd: w.pd, start: w.start, end: w.end, sk: w.sk, rank: w.sc === Math.max.apply(null, j.timing.windows.map(function (z) { return z.sc; })) ? 2 : 1, rp: w.rp }; });
+      if (T.med) ws.sort(function (a, b) { return a.start - b.start; });
+      return { key: key, label: x[1], cusp: m.cusp, level: lv, verdict: j.verdict, tone: j.tone, csl: j.csl, why: why, windows: ws, fav: m.fav, neg: m.bad, sig: sigAll, st: st, kp4: j };
     });
     var rpNote = null;
     if (rp) {
       var main = checks[0], favRP = rp.set.filter(function (x) { var s = sigAll.sig[x] || []; return hit(main.fav, s).length > hit(main.neg, s).length; });
       rpNote = { set: rp.set, fav: favRP, t: 'Ruling planets at the time of the question: ' + rp.set.map(function (x) { return PN[x]; }).join(', ') + '. ' + (main.level === 'no' ? 'They cannot give what the cusp sub lord does not promise.' : favRP.length ? list(favRP.map(function (x) { return PN[x]; })) + (favRP.length > 1 ? ' signify' : ' signifies') + ' the supporting houses: windows in their periods (marked ★) are the most likely.' : 'None of them clearly signifies the supporting houses: the result is not ready yet; expect it later.') };
-      checks.forEach(function (ch) { ch.windows.forEach(function (w) { w.rp = [w.ad, w.pd].filter(function (x) { return rp.set.indexOf(x) >= 0; }); }); });
+      
     }
     return { checks: checks, rp: rpNote, maha: maha, chart: chart, sig: sigAll, horary: hr ? { n: hor.n, hr: hr, at: now, lat: lat, lon: lon } : null };
   }
@@ -291,6 +290,6 @@ function makeConsult(J, C, N) {
     if (T.surgery) out.dates = goodDates(c, lat, lon, tz, now, 45);
     return out;
   }
-  return { TOPICS: TOPICS, topicsFor: topicsFor, topic: topic, answer: answer, REM: REM, PN: PN };
+  return { KP4: KP4, TOPICS: TOPICS, topicsFor: topicsFor, topic: topic, answer: answer, REM: REM, PN: PN };
 }
 if (typeof module !== 'undefined') module.exports = makeConsult;
