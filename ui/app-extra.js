@@ -5,18 +5,19 @@ function sbOf(c) { if (!c._sb) c._sb = SB.compute(c.k, c.birth, +c.p.lat, +c.p.l
 /* ---------- Shadbala ---------- */
 TABS.splice(4, 0, ['shadbala', 'Shadbala']);
 SECTIONS.splice(1, 0, ['shadbala', 'Planet strength (Shadbala)', 'Which planets deliver, which struggle']);
-function sbWord(x) { return x.ratio >= 1.25 ? ['g', 'Very strong'] : x.ratio >= 1 ? ['g', 'Strong'] : x.ratio >= 0.85 ? ['m', 'Just short'] : ['b', 'Weak']; }
+function sbWord(x) { return x.ratio >= 1.25 ? ['g', 'Very strong'] : x.ratio >= 1.1 ? ['g', 'Strong'] : x.ratio >= 1 ? ['m', 'Just enough'] : x.ratio >= 0.85 ? ['m', 'Just short'] : ['b', 'Weak']; }
 function sbMeaning(c, x, kid) {
   var k = c.k, ls = J.lordsOf(k.ascSign, x.code), tops = ls.map(function (h) { return KB.HOUSE[h].topic.split(',')[0]; }), area = tops.length ? tops.join(' and ') : KB.HOUSE[k.P[x.code].house].topic.split(',')[0];
   var good = x.ishta >= x.kashta, w = sbWord(x)[0], d = KB.DAAN_SHORT[x.code];
   if (w === 'g' && good) return 'Delivers well. ' + area.charAt(0).toUpperCase() + area.slice(1) + ' come' + (tops.length > 1 ? '' : 's') + ' through with less effort, and its dasha periods give clear, mostly good results.';
   if (w === 'g') return 'Powerful but harsh. ' + area.charAt(0).toUpperCase() + area.slice(1) + ' get' + (tops.length > 1 ? '' : 's') + ' results, but with stress or a cost. Be careful in its dasha: avoid rash moves' + (kid ? ' and watch health' : ' and big risks') + '.';
+  if (w === 'm' && x.ratio >= 1) return 'Just enough strength. Results in ' + area + ' come steadily, but not as easily as from the stronger planets.';
   if (w === 'm') return 'Nearly enough strength. Results in ' + area + ' come, but later than hoped and only with steady effort.';
   return 'Struggles to deliver. ' + area.charAt(0).toUpperCase() + area.slice(1) + ' need' + (tops.length > 1 ? '' : 's') + ' extra effort; its dasha can bring delays. Strengthen it: donate ' + d[0] + ' on ' + d[1] + 's and chant its mantra.';
 }
 TABF.shadbala = function (p, c) {
   var sb = sbOf(c), kid = /child|teen/.test(NARR.stage(age(p, new Date()))), st = sb.P[sb.strongest], wk = sb.P[sb.weakest];
-  var h = '<div class="pad"><div class="ocard"><div class="olbl">Planet strength · Shadbala</div><div class="overd g">Strongest: ' + PN[st.code] + ' · Weakest: ' + PN[wk.code] + '</div><p class="op">' + esc(PN[st.code] + ' (' + st.ratio.toFixed(2) + '× the required strength): ' + sbMeaning(c, st, kid) + ' ' + PN[wk.code] + ' (' + wk.ratio.toFixed(2) + '×): ' + sbMeaning(c, wk, kid)) + '</p></div>';
+  var h = '<div class="pad"><div class="ocard"><div class="olbl">Planet strength · Shadbala</div><div class="overd g">Strongest: ' + PN[st.code] + ' · ' + (wk.ratio >= 1 ? 'Least strong' : 'Weakest') + ': ' + PN[wk.code] + '</div>' + (wk.ratio >= 1 ? '<p class="op" style="margin-bottom:4px"><b>All seven planets meet their required strength.</b> ' + PN[wk.code] + ' is only the lowest of the seven, not a weak planet.</p>' : '') + '<p class="op">' + esc(PN[st.code] + ' (' + st.ratio.toFixed(2) + '× the required strength): ' + sbMeaning(c, st, kid) + ' ' + PN[wk.code] + ' (' + wk.ratio.toFixed(2) + '×): ' + sbMeaning(c, wk, kid)) + '</p></div>';
   h += '<div class="card"><div class="kgh"><h3>All seven planets</h3><span class="sm">vs required</span></div>' + sb.rank.map(function (code) {
     var x = sb.P[code], w = sbWord(x), pc = Math.min(100, x.ratio / 1.8 * 100), rq = 1 / 1.8 * 100;
     return '<div class="mk ' + w[0] + '"><div class="mkh"><b>' + x.rank + '. ' + PN[code] + '</b><span class="mkd">' + x.rupa.toFixed(2) + ' of ' + x.req + ' rupas</span><span class="tag ' + (w[0] === 'g' ? 'g' : w[0] === 'b' ? 'b' : 'tn') + '">' + w[1] + '</span></div><div class="mbar sbar"><i style="width:' + pc + '%"></i><em style="left:' + rq + '%"></em></div><small class="mkm">' + (x.ishta >= x.kashta ? 'Mostly good results (Ishta ' + x.ishta.toFixed(0) + ' > Kashta ' + x.kashta.toFixed(0) + ')' : 'Results come with strain (Kashta ' + x.kashta.toFixed(0) + ' > Ishta ' + x.ishta.toFixed(0) + ')') + '</small><p>' + esc(sbMeaning(c, x, kid)) + '</p></div>';
@@ -108,7 +109,7 @@ var HI = {
   'Tithi': 'तिथि', 'Nakshatra': 'नक्षत्र', 'Yoga': 'योग', 'Karana': 'करण', 'Vara': 'वार', 'Moon': 'चंद्र', 'Sun': 'सूर्य', 'Mars': 'मंगल', 'Mercury': 'बुध', 'Jupiter': 'गुरु', 'Venus': 'शुक्र', 'Saturn': 'शनि', 'Rahu': 'राहु', 'Ketu': 'केतु',
   'Boy': 'वर', 'Girl': 'कन्या', '8 kootas': '8 कूट', 'Mangal dosha': 'मंगल दोष', 'Marriage in each chart': 'दोनों कुंडली में विवाह', 'What to tell the families': 'परिवार को क्या बताएं', 'Key takeaways': 'मुख्य बातें', 'Be careful': 'सावधान रहें',
   'Correct the birth time': 'जन्म समय सुधारें', 'Find the best birth time': 'सबसे सही जन्म समय खोजें', '+ Add event': '+ घटना जोड़ें', 'Top windows': 'सबसे अच्छे समय', 'All seven planets': 'सातों ग्रह',
-  'Strong': 'बलवान', 'Very strong': 'अति बलवान', 'Weak': 'कमज़ोर', 'Just short': 'थोड़ा कम', 'Language': 'भाषा', 'Choose person': 'व्यक्ति चुनें', 'Manage': 'प्रबंधन', '+ New kundli': '+ नई कुंडली'
+  'Strong': 'बलवान', 'Very strong': 'अति बलवान', 'Weak': 'कमज़ोर', 'Just short': 'थोड़ा कम', 'Just enough': 'पर्याप्त', 'Least strong': 'सबसे कम बलवान', 'Language': 'भाषा', 'Choose person': 'व्यक्ति चुनें', 'Manage': 'प्रबंधन', '+ New kundli': '+ नई कुंडली'
 };
 function isHi() { return DB.settings.lang === 'hi'; }
 function isTr() { return ['hi', 'hing', 'easy'].indexOf(DB.settings.lang) >= 0; }
