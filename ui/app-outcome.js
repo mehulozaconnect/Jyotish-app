@@ -29,9 +29,14 @@ function varshOutcome(p, c, now, a) {
     return { t: x[1], w: w, line: line, why: why };
   });
   /* month-wise (mudda dasha) */
+  /* a period lord gives the results of the houses it rules in the year chart first, then the house it sits in
+     (Rahu and Ketu: the house they sit in). Using only the occupied house made every planet in one crowded house say the same thing. */
+  var AREA2 = KM ? AREA_OF : { 1: 'health and confidence', 2: 'money and family', 3: 'effort and short travel', 4: 'home and peace of mind', 5: 'investments, ideas and children', 6: 'competition, loans and health care', 7: 'spouse and partnerships', 8: 'sudden events and joint money', 9: 'luck, father and long travel', 10: 'career and status', 11: 'income and gains', 12: 'expenses, rest and foreign links' };
+  var RANK = [10, 11, 2, 7, 1, 4, 9, 5, 6, 3, 8, 12];
+  function topicsOf(code) { var own = code === 'Ra' || code === 'Ke' ? [] : J.lordsOf(V.ascSign, code).slice().sort(function (a, b) { return RANK.indexOf(a) - RANK.indexOf(b); }), hs = own.concat([V.P[code].house]).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 2); return hs.map(function (h) { return AREA2[h]; }).join('; '); }
   var months = vp.mudda.map(function (d) {
-    var s = rateIn(d.lord, V, c), h = V.P[d.lord].house, w = rword(s);
-    return { d: d, w: w, line: (w[1] === 'g' ? 'Good for ' : w[1] === 'm' ? 'Mixed: ' : 'Go slow on ') + AREA_OF[h], now: now >= d.start && now < d.end };
+    var s = rateIn(d.lord, V, c), w = rword(s);
+    return { d: d, w: w, line: (w[1] === 'g' ? 'Good for ' : w[1] === 'm' ? 'Mixed: ' : 'Go slow on ') + topicsOf(d.lord), now: now >= d.start && now < d.end };
   });
   var best = months.filter(function (m) { return m.w[1] === 'g'; }), worst = months.filter(function (m) { return m.w[1] === 'b'; });
   var tell = [
@@ -40,7 +45,7 @@ function varshOutcome(p, c, now, a) {
   function spans(list) { var o = []; list.forEach(function (m) { var l = o[o.length - 1]; if (l && Math.abs(l.e - m.d.start) < 864e5) l.e = m.d.end; else o.push({ s: m.d.start, e: m.d.end }); }); return o.map(function (x) { return mon(x.s) === mon(x.e) ? mon(x.s) : mon(x.s) + '–' + mon(x.e); }); }
   if (best.length) tell.push('Best months: ' + spans(best).join(', ') + ' — use them for important moves.');
   if (worst.length) tell.push('Go slow: ' + spans(worst).join(', ') + ' — avoid big decisions and keep health in check.');
-  tell.push('Year lord ' + PN[yl] + ': ' + (ylS >= 1 ? 'strong, so the year supports ' + AREA_OF[V.P[yl].house] + '.' : 'weak, so strengthen it: ' + KB.MANTRA[yl][0] + ' on ' + KB.FAST[yl] + 's.'));
+  tell.push('Year lord ' + PN[yl] + ': ' + (ylS >= 1 ? 'strong, so the year supports ' + topicsOf(yl) + '.' : 'weak, so strengthen it: ' + KB.MANTRA[yl][0] + ' on ' + KB.FAST[yl] + 's.'));
   return { verdict: verdict, areas: areas, months: months, tell: tell, vp: vp };
 }
 function mon(d) { return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()] + ' ' + d.getFullYear(); }
