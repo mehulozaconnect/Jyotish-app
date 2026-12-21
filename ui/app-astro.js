@@ -27,7 +27,7 @@ function asMarks(code, sign, deg, d1sign, isD1orD9, retro, combust) {
   var m = '';
   if (retro && code !== 'Ra' && code !== 'Ke') m += '*';
   if (combust) m += '^';
-  if (code !== 'Ra' && code !== 'Ke') { var dg = J.dignity(code, sign * 30 + deg); if (/Exalted/.test(dg)) m += '↑'; else if (/Debilitated/.test(dg)) m += '↓'; }
+  if (code !== 'Ra' && code !== 'Ke') { var dg = J.dignity(code, sign * 30 + deg); if (/Exalted/.test(dg)) m += '↑'; else if (/Debilitated/.test(dg)) m += '↓'; else if (/Own|Moolatrikona/.test(dg)) m += '◆'; }
   if (isD1orD9 && d1sign === sign && isD1orD9 === 9) m += '□';
   return m;
 }
