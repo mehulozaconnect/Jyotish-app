@@ -1,92 +1,96 @@
-/* Trikaal 10 · Page 1: complete insights of one chart.
+/* Trikaal 10 · Home: complete insights of one chart, in plain words.
    Lagna (D1), Navamsha (D9), Moon chart, Chalit (bhava), Dasha and Ashtakavarga.
-   Everything here is computed from the chart and stated as a fact with its reason; no dated predictions. */
+   Written so that someone who has never studied astrology can follow it: every term is explained where it first
+   appears, and every section has an example taken from the person's own chart. No dated predictions. */
 var H10_PN = { Su: 'Sun', Mo: 'Moon', Ma: 'Mars', Me: 'Mercury', Ju: 'Jupiter', Ve: 'Venus', Sa: 'Saturn', Ra: 'Rahu', Ke: 'Ketu', La: 'Lagna' };
-var H10_HT = ['', 'self, body, health', 'family, money, speech', 'courage, effort, siblings', 'home, mother, property, peace', 'children, studies, ideas', 'work, illness, loans, rivals', 'marriage, partners, business deals', 'sudden events, longevity, hidden matters', 'luck, father, guru, long travel', 'career, status, authority', 'income, gains, friends, wishes', 'expenses, sleep, foreign, moksha'];
+var H10_HT = ['', 'you: body, health, nature', 'family and savings', 'courage, effort, siblings', 'home, mother, property, peace', 'children, studies, ideas', 'daily work, illness, loans, rivals', 'marriage and partners', 'sudden events and hidden matters', 'luck, father, guru, long travel', 'career and status', 'income and gains', 'expenses, sleep, foreign'];
 var H10_SECS = [['lagna', 'Lagna'], ['d9', 'Navamsha'], ['moon', 'Moon'], ['chalit', 'Chalit'], ['dasha', 'Dasha'], ['av', 'Ashtakavarga']];
 function h10n(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
 function h10sg(s) { return J.SIGNS[s]; }
-function h10ht(h) { return H10_HT[h].split(',')[0]; }
+function h10ht(h) { return H10_HT[h]; }
 function h10good(d) { return /Exalted|Own|Moolatrikona/.test(d || ''); }
 function h10bad(d) { return /Debilitated/.test(d || ''); }
+function h10dg(d) { return !d ? 'an ordinary sign' : /Exalted/.test(d) ? 'exalted (at its very best)' : /Moolatrikona/.test(d) ? 'in its favourite sign (very strong)' : /Own/.test(d) ? 'in its own sign (strong, like being at home)' : /Debilitated/.test(d) ? 'debilitated (at its weakest)' : /Enemy/.test(d) ? 'in an enemy\'s sign (uncomfortable)' : /Friend/.test(d) ? 'in a friend\'s sign (comfortable)' : 'in a neutral sign'; }
+function h10str(r) { return r >= 1.25 ? 'very strong' : r >= 1.1 ? 'strong' : r >= 0.99 ? 'just strong enough' : r >= 0.85 ? 'slightly weak' : 'weak'; }
 function h10li(cls, head, body) { return '<li class="h10' + cls + '"><b>' + head + '</b>' + (body ? '<span>' + body + '</span>' : '') + '</li>'; }
-function h10sec(id, kicker, title, intro, body, ask) {
-  return '<section class="h10s" id="h10-' + id + '"><div class="h10sh"><span class="h10k">' + kicker + '</span><h2>' + title + '</h2><p>' + intro + '</p></div>' + body +
-    (ask ? '<button class="h10ask" data-act="h10ask" data-q="' + esc(ask) + '">Ask AI about this chart</button>' : '') + '</section>';
+/* yoga explanations come from the engine in astrologer's terms; say them in plain words */
+function h10plain(t) { return String(t || '').replace(/\bkendra\b/gi, 'pillar house (1, 4, 7 or 10)').replace(/\btrikona\b/gi, 'luck house (1, 5 or 9)').replace(/\bdusthana\b/gi, 'difficult house (6, 8 or 12)').replace(/\blord of (\d+)/gi, 'owner of house $1').replace(/(\d+)(th|st|nd|rd) lord (\w+)/gi, '$3 (owner of house $1)').replace(/\bin conjunction\b/gi, 'sit together').replace(/\bconjunction\b/gi, 'sitting together').replace(/the (\d+) from/gi, 'the $1th house from'); }
+function h10first(p) { return esc(String(p.name || '').split(' ')[0]); }
+function h10sec(id, kicker, title, what, ex, body, ask) {
+  return '<section class="h10s" id="h10-' + id + '"><div class="h10sh"><span class="h10k">' + kicker + '</span><h2>' + title + '</h2><p>' + what + '</p></div>' +
+    (ex ? '<div class="h10ex"><b>Example</b>' + ex + '</div>' : '') + body +
+    (ask ? '<button class="h10ask" data-act="h10ask" data-q="' + esc(ask) + '">Ask AI to explain more</button>' : '') + '</section>';
 }
 function h10chart(c, tab, cap) {
   var m = asModel(c, tab);
-  return '<div class="h10chart">' + Charts.north(m.rows, m.signs, {}) + '<div class="h10deg">' + (m.deg || []).map(function (d) { return '<span class="pc-' + d[0] + '"><b>' + d[0] + '</b> ' + esc(d[1]) + '</span>'; }).join('') + '</div>' + (cap ? '<p class="h10cap">' + cap + '</p>' : '') + '</div>';
+  return '<div class="h10chart">' + Charts.north(m.rows, m.signs, {}) + '<div class="h10deg">' + (m.deg || []).map(function (d) { return '<span class="pc-' + d[0] + '"><b>' + d[0] + '</b> ' + esc(d[1]) + '</span>'; }).join('') + '</div>' +
+    '<p class="h10cap">Short names: Su Sun · Mo Moon · Ma Mars · Me Mercury · Ju Jupiter · Ve Venus · Sa Saturn · Ra Rahu · Ke Ketu · La Lagna. The small number is the planet\'s degree. ↑ exalted, ↓ debilitated, * retrograde (moving backwards), ^ combust (hidden by the Sun).' + (cap ? ' ' + cap : '') + '</p></div>';
 }
 function h10chain(c, now) { var md = J.find(c.maha, now), ad = md && J.find(J.subPeriods(md), now), pd = ad && J.find(J.subPeriods(ad), now), sk = pd && J.find(J.subPeriods(pd), now); return [md, ad, pd, sk].filter(Boolean); }
 function h10lordOf(c, h) { return J.RULER[(c.k.ascSign + h - 1) % 12]; }
-function h10fn(c, x) { if (x === 'Ra' || x === 'Ke') return 'shadow planet'; var L1 = J.RULER[c.k.ascSign]; return x === L1 ? 'lagna lord' : 'functional ' + c.func[x].kind; }
+function h10role(c, x) { if (x === 'Ra' || x === 'Ke') return 'a shadow planet (it acts for the owner of the sign it sits in)'; var L1 = J.RULER[c.k.ascSign], f = c.func[x].kind; return x === L1 ? 'your lagna lord (the captain of your chart)' : f === 'yogakaraka' ? 'the best planet for this lagna (yogakaraka)' : f === 'benefic' ? 'a helpful planet for this lagna' : f === 'malefic' ? 'a difficult planet for this lagna' : f === 'mixed' ? 'a mixed planet for this lagna' : 'a neutral planet for this lagna'; }
+function h10who(c, list) { return list.map(function (x) { return H10_PN[x.code || x]; }).join(', '); }
 
 /* ---------------- Lagna ---------------- */
 function h10Lagna(p, c, sb) {
-  var k = c.k, L = J.RULER[k.ascSign], q = k.P[L], ins = [], P7 = J.P7;
-  ins.push(h10li('n', h10sg(k.ascSign) + ' lagna, ' + k.ascDeg + ', ' + k.ascNak.name + ' pada ' + k.ascNak.pada, 'Nature: ' + KB.SIGN_TRAIT[k.ascSign] + '. Nakshatra lord ' + H10_PN[k.ascNak.lord] + '.'));
+  var k = c.k, L = J.RULER[k.ascSign], q = k.P[L], ins = [], P7 = J.P7, nm = h10first(p);
+  var ex = 'When ' + nm + ' was born, <b>' + h10sg(k.ascSign) + '</b> was rising in the east. So ' + h10sg(k.ascSign) + ' is the 1st house, the next sign is the 2nd house, and so on. ' + h10sg(k.ascSign) + ' is owned by <b>' + H10_PN[L] + '</b>, so ' + H10_PN[L] + ' is the "captain" of this chart. ' + H10_PN[L] + ' sits in the ' + h10n(q.house) + ' house, which is about ' + h10ht(q.house) + ', so this person\'s life energy flows strongly into ' + h10ht(q.house).split(',')[0] + '.';
+  ins.push(h10li('n', 'Rising sign: ' + h10sg(k.ascSign), 'Nature it gives: ' + KB.SIGN_TRAIT[k.ascSign] + '.'));
   var lw = sb.P[L] ? sb.P[L].ratio : 1, lcls = h10good(q.dignity) || lw >= 1.2 ? 'g' : h10bad(q.dignity) || [6, 8, 12].indexOf(q.house) >= 0 || lw < 0.97 ? 'r' : 'y';
-  ins.push(h10li(lcls, 'Lagna lord ' + H10_PN[L] + ' in the ' + h10n(q.house) + ' house (' + h10ht(q.house) + '), in ' + h10sg(q.sign), (q.dignity ? q.dignity + '. ' : '') + 'Shadbala ' + lw.toFixed(2) + ' of its need' + (q.retro ? '; retrograde' : '') + (q.combust ? '; combust' : '') + '. The lagna lord carries the whole chart: ' + (lcls === 'g' ? 'it is well placed, a strong base for health and direction.' : lcls === 'r' ? 'it is under strain, so health and direction need conscious effort.' : 'it is steady, neither a strong lift nor a burden.')));
-  var inL = k.planets.filter(function (x) { return x.house === 1; }).map(function (x) { return H10_PN[x.code]; }), onL = k.planets.filter(function (x) { return x.house !== 1 && J.aspectedHouses(x.code, x.house).indexOf(1) >= 0; }).map(function (x) { return H10_PN[x.code]; });
-  ins.push(h10li('n', 'On the lagna', (inL.length ? inL.join(', ') + ' sit in the 1st. ' : 'No planet in the 1st. ') + (onL.length ? 'Aspected by ' + onL.join(', ') + '.' : 'No planet aspects it.')));
-  var ken = [1, 4, 7, 10].map(function (h) { var o = k.planets.filter(function (x) { return x.house === h; }).map(function (x) { return H10_PN[x.code]; }); return h10n(h) + ': ' + (o.join(', ') || 'empty'); });
-  var tri = [5, 9].map(function (h) { var o = k.planets.filter(function (x) { return x.house === h; }).map(function (x) { return H10_PN[x.code]; }); return h10n(h) + ': ' + (o.join(', ') || 'empty'); });
-  ins.push(h10li('n', 'Pillars (kendras) and luck houses (trikonas)', ken.join(' · ') + '<br>' + tri.join(' · ') + '. An empty house is judged by its lord.'));
+  ins.push(h10li(lcls, 'Captain ' + H10_PN[L] + ': ' + (lcls === 'g' ? 'strong' : lcls === 'r' ? 'under pressure' : 'steady'), H10_PN[L] + ' is ' + h10dg(q.dignity) + ' and ' + h10str(lw) + ' (strength score ' + lw.toFixed(2) + ', where 1.00 is enough)' + (q.retro ? ', and moving backwards (retrograde)' : '') + (q.combust ? ', and hidden by the Sun (combust)' : '') + '. ' + (lcls === 'g' ? 'A strong captain means good health, confidence and a clear direction in life.' : lcls === 'r' ? 'A captain under pressure means health and confidence need care and effort.' : 'A steady captain: life runs on an even keel.')));
+  var inL = k.planets.filter(function (x) { return x.house === 1; }), onL = k.planets.filter(function (x) { return x.house !== 1 && J.aspectedHouses(x.code, x.house).indexOf(1) >= 0; });
+  ins.push(h10li('n', 'Planets touching "you" (the 1st house)', (inL.length ? h10who(c, inL) + ' sit in the 1st house and shape the personality. ' : 'No planet sits in the 1st house. ') + (onL.length ? h10who(c, onL) + ' look at it from across the chart (an aspect, like someone watching you), so they also colour the nature.' : 'No planet looks at it.')));
+  var occ = function (h) { var o = k.planets.filter(function (x) { return x.house === h; }); return o.length ? h10who(c, o) : 'empty'; };
+  ins.push(h10li('n', 'The four pillars of life', 'Houses 1, 4, 7 and 10 hold life up like pillars: you, home, marriage and career. Here: 1st ' + occ(1) + ' · 4th ' + occ(4) + ' · 7th ' + occ(7) + ' · 10th ' + occ(10) + '. An empty house is fine; it works through its owner planet.'));
+  ins.push(h10li('n', 'The luck houses', 'Houses 5 and 9 bring luck, children and blessings. Here: 5th ' + occ(5) + ' · 9th ' + occ(9) + '.'));
   var strong = k.planets.filter(function (x) { return h10good(x.dignity); }), weak = k.planets.filter(function (x) { return h10bad(x.dignity) || x.combust; });
-  if (strong.length) ins.push(h10li('g', 'Dignified planets', strong.map(function (x) { return H10_PN[x.code] + ' (' + x.dignity.toLowerCase() + ', ' + h10n(x.house) + ')'; }).join(', ') + ': these give their results fully.'));
-  if (weak.length) ins.push(h10li('r', 'Planets under strain', weak.map(function (x) { return H10_PN[x.code] + ' (' + (h10bad(x.dignity) ? 'debilitated' : 'combust') + ', ' + h10n(x.house) + ')'; }).join(', ') + ': their matters need support.'));
-  var fb = P7.filter(function (x) { return ['benefic', 'yogakaraka'].indexOf(c.func[x].kind) >= 0; }), fm = P7.filter(function (x) { return c.func[x].kind === 'malefic'; });
-  ins.push(h10li('n', 'Functional nature for ' + h10sg(k.ascSign) + ' lagna', 'Helpful: ' + (fb.map(function (x) { return H10_PN[x] + (c.func[x].kind === 'yogakaraka' ? ' (yogakaraka)' : ''); }).join(', ') || 'none') + '. Difficult: ' + (fm.map(function (x) { return H10_PN[x]; }).join(', ') || 'none') + '. Lordship, not the planet\'s natural nature, decides how it behaves for this lagna.'));
+  if (strong.length) ins.push(h10li('g', 'Planets at their best', strong.map(function (x) { return H10_PN[x.code] + ' (' + h10n(x.house) + ' house, ' + h10ht(x.house).split(',')[0] + ')'; }).join(', ') + '. A planet at its best is like a player on home ground: the areas it touches go well.'));
+  if (weak.length) ins.push(h10li('r', 'Planets that are weak', weak.map(function (x) { return H10_PN[x.code] + ' (' + (h10bad(x.dignity) ? 'debilitated' : 'hidden by the Sun') + ', ' + h10n(x.house) + ' house)'; }).join(', ') + '. Their areas of life need extra effort.'));
+  var fb = P7.filter(function (x) { return ['benefic', 'yogakaraka'].indexOf(c.func[x].kind) >= 0 || x === L; }), fm = P7.filter(function (x) { return c.func[x].kind === 'malefic' && x !== L; });
+  ins.push(h10li('n', 'Friends and troublemakers for this chart', 'Helpful planets: ' + (fb.map(function (x) { return H10_PN[x]; }).join(', ') || 'none') + '. Difficult ones: ' + (fm.map(function (x) { return H10_PN[x]; }).join(', ') || 'none') + '. This depends on which houses a planet owns here, not on whether it is "good" in general. For example, Jupiter is usually a good planet, but if it owns difficult houses for this lagna it can bring trouble in its period.'));
   var ys = (c.yogas || []);
-  ys.filter(function (y) { return ['raja', 'dhana', 'good'].indexOf(y.kind) >= 0; }).forEach(function (y) { ins.push(h10li('g', y.name, esc(y.why || ''))); });
-  ys.filter(function (y) { return ['dosha', 'mild', 'bad'].indexOf(y.kind) >= 0; }).forEach(function (y) { ins.push(h10li(/cancel/i.test(y.name) ? 'n' : y.kind === 'dosha' ? 'r' : 'y', y.name, esc(y.why || ''))); });
-  if (!ys.some(function (y) { return /Mangal/.test(y.name); })) ins.push(h10li('g', 'Not manglik', 'Mars is not in the 1st, 2nd, 4th, 7th, 8th or 12th from lagna, Moon or Venus.'));
-  /* all 12 houses */
-  var rows = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (h) { var L2 = h10lordOf(c, h), occ = k.planets.filter(function (x) { return x.house === h; }).map(function (x) { return '<i class="pc-' + x.code + '">' + x.code + '</i>'; }).join(' '); return '<tr><td><b>' + h + '</b><small>' + h10ht(h) + '</small></td><td>' + J.SG3[(k.ascSign + h - 1) % 12] + '</td><td>' + H10_PN[L2] + ' → ' + h10n(k.P[L2].house) + '</td><td>' + (occ || '–') + '</td><td>' + c.av.sav[(k.ascSign + h - 1) % 12] + '</td></tr>'; }).join('');
-  var tab = '<details class="h10more"><summary>All 12 houses: sign, lord and where it sits</summary><div class="tw"><table class="h10tab"><tr><th>House</th><th>Sign</th><th>Lord goes to</th><th>In it</th><th>AV</th></tr>' + rows + '</table></div></details>';
-  return h10sec('lagna', 'D1 · Rashi chart', 'Lagna kundli', 'The birth chart itself: the body, the nature, and every area of life. Read it first.', h10chart(c, 'lagna') + '<ul class="h10ins">' + ins.join('') + '</ul>' + tab, 'Lagna kundli of ' + p.name);
+  ys.filter(function (y) { return ['raja', 'dhana', 'good'].indexOf(y.kind) >= 0; }).forEach(function (y) { ins.push(h10li('g', y.name + (y.kind === 'raja' ? ' (a success combination)' : y.kind === 'dhana' ? ' (a wealth combination)' : ''), esc(h10plain(y.why)))); });
+  ys.filter(function (y) { return ['dosha', 'mild', 'bad'].indexOf(y.kind) >= 0; }).forEach(function (y) { ins.push(h10li(/cancel/i.test(y.name) ? 'n' : y.kind === 'dosha' ? 'r' : 'y', y.name + (/cancel/i.test(y.name) ? ' (not active)' : /reduced/i.test(y.name) ? ' (weak, not serious)' : ''), esc(h10plain(y.why)))); });
+  if (!ys.some(function (y) { return /Mangal/.test(y.name); })) ins.push(h10li('g', 'Not manglik', 'Mars is not in the houses that make a person manglik.'));
+  var rows = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (h) { var L2 = h10lordOf(c, h), oc = k.planets.filter(function (x) { return x.house === h; }).map(function (x) { return '<i class="pc-' + x.code + '">' + x.code + '</i>'; }).join(' '); return '<tr><td><b>' + h + '</b><small>' + h10ht(h) + '</small></td><td>' + J.SG3[(k.ascSign + h - 1) % 12] + '</td><td>' + H10_PN[L2] + ' → ' + h10n(k.P[L2].house) + '</td><td>' + (oc || '–') + '</td></tr>'; }).join('');
+  var tab = '<details class="h10more"><summary>See all 12 houses</summary><p class="h10cap" style="text-align:left">Each house is an area of life. Its owner planet carries that area to where it sits. Example: if the 10th owner (career) sits in the 11th (income), career brings income.</p><div class="tw"><table class="h10tab"><tr><th>House</th><th>Sign</th><th>Owner goes to</th><th>Planets in it</th></tr>' + rows + '</table></div></details>';
+  return h10sec('lagna', 'Lagna kundli · D1', 'Your birth chart', 'A photo of the sky at the moment of birth, cut into 12 boxes called houses. Each house is one area of life (1st = you, 7th = marriage, 10th = career). The sign rising in the east at birth is the <b>lagna</b>; it becomes the 1st house.', ex, h10chart(c, 'lagna') + '<ul class="h10ins">' + ins.join('') + '</ul>' + tab, 'birth chart (lagna kundli) of ' + p.name + ' in very simple words');
 }
 
 /* ---------------- Navamsha ---------------- */
 function h10D9(p, c) {
-  var k = c.k, la = J.varga(k.asc, 9), L = J.RULER[la.sign], ins = [], d9 = {};
+  var k = c.k, la = J.varga(k.asc, 9), L = J.RULER[la.sign], ins = [], d9 = {}, nm = h10first(p);
   k.planets.forEach(function (q) { d9[q.code] = J.varga(q.lon, 9).sign; });
-  var Lh = J.houseFrom(la.sign, d9[L]);
-  ins.push(h10li('n', 'Navamsha lagna ' + h10sg(la.sign), 'Its lord ' + H10_PN[L] + ' sits in the ' + h10n(Lh) + ' of the D9 in ' + h10sg(d9[L]) + '. The D9 shows the strength behind the birth chart, the second half of life, and marriage.'));
+  var Ve = k.P.Ve, dVe = J.dignity('Ve', d9.Ve * 30 + 15) || '';
+  var ex = 'In the birth chart ' + nm + '\'s Venus is in ' + h10sg(Ve.sign) + ' (' + h10dg(Ve.dignity) + '). In the Navamsha it falls in ' + h10sg(d9.Ve) + ' (' + h10dg(dVe) + '). ' + (h10good(dVe) && !h10good(Ve.dignity) ? 'So Venus is stronger than it looks: love, comforts and marriage improve with time.' : h10bad(dVe) && !h10bad(Ve.dignity) ? 'So Venus is weaker than it looks: comforts and marriage need more care than the birth chart suggests.' : 'So Venus is about as strong as it looks in the birth chart.');
+  ins.push(h10li('n', 'Navamsha rising sign: ' + h10sg(la.sign), 'Its owner ' + H10_PN[L] + ' sits in the ' + h10n(J.houseFrom(la.sign, d9[L])) + ' house of this chart.'));
   var vg = k.planets.filter(function (q) { return d9[q.code] === q.sign; });
-  ins.push(h10li(vg.length ? 'g' : 'n', vg.length ? 'Vargottama: ' + vg.map(function (q) { return H10_PN[q.code]; }).join(', ') : 'No vargottama planet', vg.length ? 'Same sign in D1 and D9: these planets give steady, dependable results.' : 'No planet sits in the same sign in both charts.'));
+  ins.push(h10li(vg.length ? 'g' : 'n', vg.length ? 'Extra reliable planets: ' + h10who(c, vg) : 'No planet in the same sign in both charts', vg.length ? 'These are in the same sign in both charts (called vargottama). Like a person who is the same at home and at work: steady and dependable.' : 'When a planet sits in the same sign in both charts it is extra reliable. There is no such planet here, which is common.'));
   var up = [], down = [];
-  k.planets.forEach(function (q) { if (q.code === 'Ra' || q.code === 'Ke') return; var dn = J.dignity(q.code, d9[q.code] * 30 + 15) || '', d1g = h10good(q.dignity), d1b = h10bad(q.dignity);
-    if (h10good(dn) && !d1g) up.push(H10_PN[q.code] + ' (' + (q.dignity || 'ordinary').toLowerCase() + ' in D1 → ' + dn.toLowerCase() + ' in D9)');
-    if (h10bad(dn) && !d1b) down.push(H10_PN[q.code] + ' (' + (q.dignity || 'ordinary').toLowerCase() + ' in D1 → debilitated in D9)');
-    if (d1g && h10bad(dn)) down.push(H10_PN[q.code] + ' looks strong in D1 but is debilitated in D9: it promises more than it gives');
-    if (d1b && h10good(dn)) up.push(H10_PN[q.code] + ' is debilitated in D1 but ' + dn.toLowerCase() + ' in D9: it improves with time'); });
-  if (up.length) ins.push(h10li('g', 'Gain strength in D9', up.join('; ') + '.'));
-  if (down.length) ins.push(h10li('r', 'Lose strength in D9', down.join('; ') + '.'));
-  if (!up.length && !down.length) ins.push(h10li('n', 'No major change of dignity', 'Planets keep roughly the strength they show in the birth chart.'));
-  var s7 = (la.sign + 6) % 12, L7 = J.RULER[s7], in7 = k.planets.filter(function (q) { return d9[q.code] === s7; }).map(function (q) { return H10_PN[q.code]; });
-  ins.push(h10li('n', 'D9 7th house (spouse, partnership): ' + h10sg(s7), 'Lord ' + H10_PN[L7] + ' in the ' + h10n(J.houseFrom(la.sign, d9[L7])) + ' of D9. ' + (in7.length ? 'In it: ' + in7.join(', ') + '.' : 'No planet in it.')));
-  ['Ve', 'Ju'].forEach(function (x) { var dn = J.dignity(x, d9[x] * 30 + 15) || 'neutral sign'; ins.push(h10li(h10good(dn) ? 'g' : h10bad(dn) ? 'r' : 'n', H10_PN[x] + ' in D9: ' + h10sg(d9[x]) + ', ' + h10n(J.houseFrom(la.sign, d9[x])) + ' house', dn + '. ' + (x === 'Ve' ? 'Venus in D9 shows the quality of marriage and comforts.' : 'Jupiter in D9 shows wisdom, guidance and, in a woman\'s chart, the husband.'))); });
-  return h10sec('d9', 'D9 · Navamsha', 'Navamsha kundli', 'Each sign split into nine parts. It confirms or weakens what the birth chart promises.', h10chart(c, 'navamsha', '□ marks a vargottama planet.') + '<ul class="h10ins">' + ins.join('') + '</ul>', 'Navamsha (D9) chart of ' + p.name);
+  k.planets.forEach(function (q) { if (q.code === 'Ra' || q.code === 'Ke') return; var dn = J.dignity(q.code, d9[q.code] * 30 + 15) || '';
+    if (h10good(dn) && !h10good(q.dignity)) up.push(H10_PN[q.code]); if (h10bad(dn) && !h10bad(q.dignity)) down.push(H10_PN[q.code]); });
+  if (up.length) ins.push(h10li('g', 'Stronger inside than outside: ' + up.join(', '), 'They look ordinary in the birth chart but are at their best here. Their results grow better with age.'));
+  if (down.length) ins.push(h10li('r', 'Weaker inside than outside: ' + down.join(', '), 'They look fine in the birth chart but are weak here. They promise more than they finally give.'));
+  if (!up.length && !down.length) ins.push(h10li('n', 'No big surprises', 'The planets are roughly as strong here as in the birth chart.'));
+  var s7 = (la.sign + 6) % 12, L7 = J.RULER[s7], in7 = k.planets.filter(function (q) { return d9[q.code] === s7; });
+  ins.push(h10li('n', 'Marriage house of this chart: ' + h10sg(s7), 'Its owner ' + H10_PN[L7] + ' sits in the ' + h10n(J.houseFrom(la.sign, d9[L7])) + ' house. ' + (in7.length ? h10who(c, in7) + ' sit in it and colour the partner\'s nature.' : 'No planet sits in it.')));
+  ['Ve', 'Ju'].forEach(function (x) { var dn = J.dignity(x, d9[x] * 30 + 15) || ''; ins.push(h10li(h10good(dn) ? 'g' : h10bad(dn) ? 'r' : 'n', H10_PN[x] + ' here: ' + h10dg(dn), x === 'Ve' ? 'Venus shows love, marriage and comforts.' : 'Jupiter shows wisdom, guidance and blessings (and, in a woman\'s chart, the husband).')); });
+  return h10sec('d9', 'Navamsha · D9', 'The inner-strength chart', 'Each sign is split into 9 small parts and the chart is drawn again from those parts: a zoomed-in view. The birth chart shows what is promised; the Navamsha shows whether it is really delivered, especially in marriage and later in life.', ex, h10chart(c, 'navamsha', '□ marks a planet in the same sign in both charts.') + '<ul class="h10ins">' + ins.join('') + '</ul>', 'Navamsha (D9) chart of ' + p.name + ' in very simple words');
 }
 
 /* ---------------- Moon chart ---------------- */
 function h10Moon(p, c, sb, now) {
-  var k = c.k, mo = k.P.Mo, ms = mo.sign, ins = [], el = ((mo.lon - k.P.Su.lon) % 360 + 360) % 360, t = Math.floor(el / 12) + 1, tn = t === 15 ? 'Purnima' : t === 30 ? 'Amavasya' : J.TITHIS[(t - 1) % 15];
-  ins.push(h10li('n', 'Moon in ' + h10sg(ms) + ', ' + mo.deg + ', ' + mo.nak.name + ' pada ' + mo.nak.pada, 'Rashi lord ' + H10_PN[J.RULER[ms]] + ', nakshatra lord ' + H10_PN[mo.nak.lord] + ' (it starts the dasha sequence). Nakshatra nature: ' + ((KB.NAK_TRAIT || [])[mo.nak.index] || '') + '.'));
+  var k = c.k, mo = k.P.Mo, ms = mo.sign, ins = [], el = ((mo.lon - k.P.Su.lon) % 360 + 360) % 360, nm = h10first(p), ss = N.sadeSati(c, now);
+  var ex = nm + '\'s Moon is in <b>' + h10sg(ms) + '</b>, so in this chart ' + h10sg(ms) + ' becomes the 1st house. Saturn is now moving through ' + h10sg((ms + ss.house - 1) % 12) + ', the ' + h10n(ss.house) + ' sign from the Moon, which is why the app shows "' + esc(ss.label) + '". Everyday horoscopes in newspapers ("for Leo this week…") are read from this Moon sign.';
+  ins.push(h10li('n', 'Moon sign (rashi): ' + h10sg(ms) + ' · birth star (nakshatra): ' + mo.nak.name, 'The rashi is the sign the Moon was in at birth. The nakshatra is the smaller star group it was in; its nature: ' + ((KB.NAK_TRAIT || [])[mo.nak.index] || '') + '. The nakshatra\'s owner, ' + H10_PN[mo.nak.lord] + ', decides which planet\'s period (dasha) started at birth.'));
   var mr = sb.P.Mo.ratio, bright = el > 72 && el < 288;
-  ins.push(h10li(h10good(mo.dignity) || mr >= 1.1 ? 'g' : h10bad(mo.dignity) || mr < 0.97 ? 'r' : 'y', 'Strength of the mind', (el < 180 ? 'Shukla' : 'Krishna') + ' paksha, ' + tn + ' (' + (bright ? 'a bright Moon, good paksha strength' : 'the Moon is close to the Sun, so its paksha strength is low') + '). ' + (mo.dignity || '') + ', in the ' + h10n(mo.house) + ' from lagna, Shadbala ' + mr.toFixed(2) + '.'));
-  var kM = [1, 4, 7, 10].map(function (h) { var s = (ms + h - 1) % 12, o = k.planets.filter(function (x) { return x.sign === s && x.code !== 'Mo'; }).map(function (x) { return H10_PN[x.code]; }); return h10n(h) + ': ' + (o.join(', ') || 'empty'); });
-  ins.push(h10li('n', 'Kendras from the Moon', kM.join(' · ') + '.'));
-  var jh = J.houseFrom(ms, k.P.Ju.sign);
-  ins.push(h10li([1, 4, 7, 10].indexOf(jh) >= 0 ? 'g' : 'n', [1, 4, 7, 10].indexOf(jh) >= 0 ? 'Gajakesari yoga' : 'No Gajakesari yoga', 'Jupiter is ' + h10n(jh) + ' from the Moon' + ([1, 4, 7, 10].indexOf(jh) >= 0 ? ': respect, wisdom and protection in difficulty.' : '; it forms Gajakesari only in a kendra from the Moon.')));
-  var ex = function (x) { return ['Su', 'Ra', 'Ke', 'Mo'].indexOf(x.code) < 0; }, s2 = k.planets.filter(function (x) { return ex(x) && J.houseFrom(ms, x.sign) === 2; }), s12 = k.planets.filter(function (x) { return ex(x) && J.houseFrom(ms, x.sign) === 12; });
-  var nm = s2.length && s12.length ? 'Durdhara yoga' : s2.length ? 'Sunapha yoga' : s12.length ? 'Anapha yoga' : 'Kemadruma condition';
-  ins.push(h10li(s2.length || s12.length ? 'g' : 'y', nm, s2.length || s12.length ? 'Planets on either side of the Moon (' + s2.concat(s12).map(function (x) { return H10_PN[x.code]; }).join(', ') + ') support the mind and earning.' : 'No planet in the 2nd or 12th from the Moon: the mind can feel unsupported; check for cancellation by planets in kendras from lagna or Moon.'));
-  var ss = N.sadeSati(c, now);
-  ins.push(h10li(ss.q === 'bad' ? 'r' : 'g', 'Saturn now: ' + ss.label, 'Transiting Saturn is ' + h10n(ss.house) + ' from your Moon' + (ss.until ? ', till ' + N.dmy(ss.until) : '') + '. Sade Sati is the 12th, 1st and 2nd from the Moon; Kantaka the 4th; Ashtama the 8th.'));
-  return h10sec('moon', 'Chandra kundli', 'Moon chart', 'The same planets counted from the Moon instead of the lagna: the mind, feelings and how events are experienced. Transits are read from here.', h10chart(c, 'moon') + '<ul class="h10ins">' + ins.join('') + '</ul>', 'Chandra (Moon) chart of ' + p.name);
+  ins.push(h10li(h10good(mo.dignity) || mr >= 1.1 ? 'g' : h10bad(mo.dignity) || mr < 0.97 ? 'r' : 'y', 'How steady is the mind?', 'The Moon is the mind. It was ' + (el < 180 ? 'growing (waxing)' : 'shrinking (waning)') + ' at birth and ' + (bright ? 'fairly bright' : 'still close to the Sun, so not very bright') + '. It is ' + h10dg(mo.dignity) + ' and ' + h10str(mr) + ' overall (score ' + mr.toFixed(2) + '). ' + (mr >= 1.1 ? 'A strong Moon handles stress well.' : mr < 0.97 ? 'A weak Moon worries easily; rest and routine help.' : 'A fairly steady mind.')));
+  var jh = J.houseFrom(ms, k.P.Ju.sign), gk = [1, 4, 7, 10].indexOf(jh) >= 0;
+  ins.push(h10li(gk ? 'g' : 'n', gk ? 'Gajakesari yoga is present' : 'No Gajakesari yoga', 'Gajakesari ("elephant and lion") forms when Jupiter is in the 1st, 4th, 7th or 10th from the Moon: respect and protection in hard times. Here Jupiter is ' + h10n(jh) + ' from the Moon' + (gk ? ', so it is present.' : ', so it does not form.')));
+  var exn = function (x) { return ['Su', 'Ra', 'Ke', 'Mo'].indexOf(x.code) < 0; }, s2 = k.planets.filter(function (x) { return exn(x) && J.houseFrom(ms, x.sign) === 2; }), s12 = k.planets.filter(function (x) { return exn(x) && J.houseFrom(ms, x.sign) === 12; });
+  ins.push(h10li(s2.length || s12.length ? 'g' : 'y', s2.length || s12.length ? 'The Moon has company' : 'The Moon stands alone', s2.length || s12.length ? h10who(c, s2.concat(s12)) + ' sit right next to the Moon (one sign before or after). Like friends beside you: emotional support and help with earning.' : 'No planet sits right next to the Moon. This can feel lonely at times (called Kemadruma); planets in the pillar houses reduce it.'));
+  ins.push(h10li(ss.q === 'bad' ? 'r' : 'g', 'Saturn right now: ' + esc(ss.label), 'Saturn is the slowest planet; it spends about 2½ years in each sign. Its passage near the Moon is felt as pressure: the 12th, 1st and 2nd signs from the Moon make the famous 7½-year Sade Sati; the 4th and 8th are 2½-year phases (Dhaiya). Now Saturn is ' + h10n(ss.house) + ' from the Moon' + (ss.until ? ', until ' + N.dmy(ss.until) : '') + '.'));
+  return h10sec('moon', 'Chandra kundli', 'The Moon chart', 'The same planets, but counted from the Moon instead of the lagna. The Moon is the mind, so this chart shows how a person feels and experiences life. Daily and yearly planet movements (transits) are read from here.', ex, h10chart(c, 'moon') + '<ul class="h10ins">' + ins.join('') + '</ul>', 'Moon chart (Chandra kundli) of ' + p.name + ' in very simple words');
 }
 
 /* ---------------- Chalit ---------------- */
@@ -103,50 +107,50 @@ function h10Bhava(c) {
   return { mid: mid, start: start, bh: bh };
 }
 function h10Chalit(p, c) {
-  var k = c.k, B = h10Bhava(c), ins = [];
+  var k = c.k, B = h10Bhava(c), ins = [], nm = h10first(p);
   var rows = [{ h: 1, code: 'La', deg: String(Math.floor(k.asc % 30)), cls: 'pc-La' }].concat(k.planets.map(function (q) { return { h: B.bh[q.code], code: q.code, deg: String(Math.floor(q.lon % 30)), mark: asMarks(q.code, q.sign, q.lon % 30, -1, 0, q.retro, q.combust), cls: 'pc-' + q.code }; }));
   var signs = []; for (var h = 1; h <= 12; h++) signs.push(Math.floor(B.mid[h] / 30));
-  var chart = '<div class="h10chart">' + Charts.north(rows, signs, {}) + '<p class="h10cap">Each house shows the sign of its middle point.</p></div>';
+  var chart = '<div class="h10chart">' + Charts.north(rows, signs, {}) + '<p class="h10cap">Same short names as above. Each box shows the sign at the middle of that house.</p></div>';
   var mv = k.planets.filter(function (q) { return B.bh[q.code] !== q.house; });
-  if (mv.length) mv.forEach(function (q) { ins.push(h10li('y', H10_PN[q.code] + ': ' + h10n(q.house) + ' house by sign → ' + h10n(B.bh[q.code]) + ' by bhava', 'It sits across a house border (bhava sandhi), so it gives the results of the ' + h10n(B.bh[q.code]) + ' (' + h10ht(B.bh[q.code]) + ') more than the ' + h10n(q.house) + ' (' + h10ht(q.house) + ').')); });
-  else ins.push(h10li('g', 'No planet changes house', 'Every planet gives the results of the same house in both charts.'));
-  var stay = k.planets.filter(function (q) { return B.bh[q.code] === q.house; }).map(function (q) { return H10_PN[q.code]; });
-  if (mv.length && stay.length) ins.push(h10li('n', 'Unchanged', stay.join(', ') + ' work for the same house as in the lagna chart.'));
-  var sand = k.planets.filter(function (q) { var st = B.start[B.bh[q.code]], d = ((q.lon - st) % 360 + 360) % 360, nx = B.start[B.bh[q.code] === 12 ? 1 : B.bh[q.code] + 1], w = ((nx - st) % 360 + 360) % 360; return d < 2 || w - d < 2; });
-  if (sand.length) ins.push(h10li('y', 'On a house border', sand.map(function (q) { return H10_PN[q.code]; }).join(', ') + ' within 2° of a border: their house results are mixed between the two houses.'));
-  ins.push(h10li('n', 'House middles (bhava madhya)', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (h) { return h + ': ' + J.SG3[Math.floor(B.mid[h] / 30)] + ' ' + Math.floor(B.mid[h] % 30) + '°'; }).join(' · ') + '. Traditional Sripati method; KP uses its own Placidus cusps in the KP section.'));
-  return h10sec('chalit', 'Bhava chalit', 'Chalit kundli', 'Houses measured from the degree of the lagna, not by whole signs. It shows which house a planet really works for.', chart + '<ul class="h10ins">' + ins.join('') + '</ul>', 'Chalit (bhava) chart of ' + p.name);
+  var ex = mv.length ? 'In ' + nm + '\'s birth chart ' + H10_PN[mv[0].code] + ' is in the ' + h10n(mv[0].house) + ' house. But it sits near the edge, so in the Chalit chart it falls into the ' + h10n(B.bh[mv[0].code]) + ' house. So ' + H10_PN[mv[0].code] + ' works more for ' + h10ht(B.bh[mv[0].code]).split(',')[0] + ' than for ' + h10ht(mv[0].house).split(',')[0] + '. It is like a house on the border of two towns that actually gets its water from the neighbouring town.'
+    : 'In ' + nm + '\'s chart no planet sits near a house edge, so every planet works for the same house in both charts.';
+  if (mv.length) mv.forEach(function (q) { ins.push(h10li('y', H10_PN[q.code] + ': ' + h10n(q.house) + ' → ' + h10n(B.bh[q.code]) + ' house', 'Read it for ' + h10ht(B.bh[q.code]) + ' rather than for ' + h10ht(q.house) + '.')); });
+  else ins.push(h10li('g', 'No planet changes house', 'Read every planet in the same house as in the birth chart.'));
+  var stay = k.planets.filter(function (q) { return B.bh[q.code] === q.house; });
+  if (mv.length && stay.length) ins.push(h10li('n', 'No change', h10who(c, stay) + ' stay in the same house.'));
+  return h10sec('chalit', 'Bhava chalit', 'The Chalit chart', 'In the birth chart each house is one whole sign. In real sky, houses start and end at in-between points. The Chalit chart redraws the houses by the exact degree of the lagna, so a planet sitting near the edge of a house can move into the next one.', ex, chart + '<ul class="h10ins">' + ins.join('') + '</ul>', 'Chalit chart of ' + p.name + ' in very simple words');
 }
 
 /* ---------------- Dasha ---------------- */
 function h10Dasha(p, c, sb, now) {
-  var k = c.k, ch = h10chain(c, now), LV = ['Mahadasha', 'Antardasha', 'Pratyantar', 'Sookshma'], h = '';
-  h += '<div class="h10chainv">' + ch.map(function (d, i) { var pc = Math.max(0, Math.min(100, (now - d.start) / (d.end - d.start) * 100)); return '<div><span>' + LV[i] + '</span><b class="pc-' + d.lord + '">' + H10_PN[d.lord] + '</b><em>' + N.dmy(d.start) + ' – ' + N.dmy(d.end) + '</em><i><u style="width:' + pc.toFixed(0) + '%"></u></i></div>'; }).join('') + '</div>';
+  var k = c.k, ch = h10chain(c, now), LV = ['Mahadasha', 'Antardasha', 'Pratyantar', 'Sookshma'], LVs = ['the big chapter (years)', 'the sub-chapter (months to years)', 'the smaller part (weeks to months)', 'the smallest part (days to weeks)'], nm = h10first(p), h = '';
+  var md = ch[0], ad = ch[1];
+  var ex = 'Life is like a book with chapters, and each chapter is run by one planet. ' + nm + ' is now in the <b>' + H10_PN[md.lord] + '</b> chapter (' + md.start.getFullYear() + '–' + md.end.getFullYear() + '), and inside it in the <b>' + H10_PN[ad.lord] + '</b> sub-chapter (till ' + N.dmy(ad.end) + '). During this time, the houses that ' + H10_PN[md.lord] + ' and ' + H10_PN[ad.lord] + ' own and sit in come into focus in real life.';
+  h += '<div class="h10chainv">' + ch.map(function (d, i) { var pc = Math.max(0, Math.min(100, (now - d.start) / (d.end - d.start) * 100)); return '<div><span>' + LV[i] + '<small>' + LVs[i] + '</small></span><b class="pc-' + d.lord + '">' + H10_PN[d.lord] + '</b><em>' + N.dmy(d.start) + ' – ' + N.dmy(d.end) + '</em><i><u style="width:' + pc.toFixed(0) + '%"></u></i></div>'; }).join('') + '</div>';
   var ins = [];
-  ch.slice(0, 2).forEach(function (d, i) { var x = d.lord, q = k.P[x], own = x === 'Ra' || x === 'Ke' ? [] : c.func[x].houses, r = sb.P[x] ? sb.P[x].ratio : null;
-    ins.push(h10li(['benefic', 'yogakaraka'].indexOf((c.func[x] || {}).kind) >= 0 || x === J.RULER[k.ascSign] ? 'g' : (c.func[x] || {}).kind === 'malefic' ? 'r' : 'y', LV[i] + ' lord ' + H10_PN[x] + ': ' + h10fn(c, x),
-      (own.length ? 'Rules the ' + own.map(h10n).join(' and ') + ' (' + own.map(h10ht).join('; ') + '); ' : 'Acts for ' + H10_PN[J.RULER[q.sign]] + ', lord of its sign; ') + 'sits in the ' + h10n(q.house) + ' (' + h10ht(q.house) + ') in ' + h10sg(q.sign) + (q.dignity ? ', ' + q.dignity.toLowerCase() : '') + (r ? ', Shadbala ' + r.toFixed(2) : '') + '. Its period brings these houses forward.')); });
-  if (ch[1]) { var rel = J.houseFrom(k.P[ch[0].lord].sign, k.P[ch[1].lord].sign); ins.push(h10li([6, 8, 12].indexOf(rel) >= 0 ? 'r' : [1, 5, 9, 4, 7, 10, 11].indexOf(rel) >= 0 ? 'g' : 'y', 'Antardasha lord is ' + h10n(rel) + ' from the Mahadasha lord', [6, 8, 12].indexOf(rel) >= 0 ? 'The 6th, 8th or 12th from each other: the two lords pull in different directions.' : 'A supportive relation between the two lords.')); }
-  var md = ch[0], ads = J.subPeriods(md);
-  var list = '<div class="h10ads">' + ads.map(function (a) { var cur = now >= a.start && now < a.end, past = a.end <= now; return '<div class="' + (cur ? 'cur' : past ? 'past' : '') + '"><b class="pc-' + a.lord + '">' + H10_PN[a.lord] + '</b><span>' + N.dmy(a.start) + ' – ' + N.dmy(a.end) + '</span></div>'; }).join('') + '</div>';
+  ch.slice(0, 2).forEach(function (d, i) { var x = d.lord, q = k.P[x], own = x === 'Ra' || x === 'Ke' ? [] : c.func[x].houses, r = sb.P[x] ? sb.P[x].ratio : null, f = (c.func[x] || {}).kind;
+    ins.push(h10li(['benefic', 'yogakaraka'].indexOf(f) >= 0 || x === J.RULER[k.ascSign] ? 'g' : f === 'malefic' ? 'r' : 'y', 'What the ' + H10_PN[x] + ' ' + (i ? 'sub-chapter' : 'chapter') + ' brings',
+      H10_PN[x] + ' is ' + h10role(c, x) + '. ' + (own.length ? 'It owns ' + own.map(function (o) { return 'the ' + h10n(o) + ' (' + h10ht(o) + ')'; }).join(' and ') + ', and sits in the ' : 'It sits in the ') + h10n(q.house) + ' (' + h10ht(q.house) + '). So these areas become active now. It is ' + h10dg(q.dignity) + (r ? ' and ' + h10str(r) : '') + '.')); });
+  if (ad) { var rel = J.houseFrom(k.P[md.lord].sign, k.P[ad.lord].sign), bad = [6, 8, 12].indexOf(rel) >= 0; ins.push(h10li(bad ? 'r' : 'g', bad ? 'The two planets do not get along' : 'The two planets work together', H10_PN[ad.lord] + ' sits ' + h10n(rel) + ' from ' + H10_PN[md.lord] + '. ' + (bad ? '6th, 8th or 12th from each other means they pull in different directions, so this sub-chapter feels mixed.' : 'They are placed well from each other, so the sub-chapter supports the main chapter.'))); }
+  var ads = J.subPeriods(md);
+  var list = '<div class="h10ads">' + ads.map(function (a) { var cur = now >= a.start && now < a.end, past = a.end <= now; return '<div class="' + (cur ? 'cur' : past ? 'past' : '') + '"><b class="pc-' + a.lord + '">' + H10_PN[a.lord] + (cur ? ' · now' : '') + '</b><span>' + N.dmy(a.start) + ' – ' + N.dmy(a.end) + '</span></div>'; }).join('') + '</div>';
   var t0 = c.birth.getTime(), t1 = t0 + 120 * 365.25 * 864e5, life = c.maha.filter(function (m) { return m.end > c.birth && m.start < t1; });
-  var bar = '<div class="h10life">' + life.map(function (m) { var a = Math.max(m.start.getTime(), t0), z = Math.min(m.end.getTime(), t1); return '<div style="flex:' + ((z - a) / 864e5).toFixed(0) + '" class="' + (now >= m.start && now < m.end ? 'cur' : '') + '"><b>' + m.lord + '</b></div>'; }).join('') + '</div><div class="h10lifeax"><span>Birth</span><span>' + new Date(t1).getFullYear() + '</span></div>';
-  return h10sec('dasha', 'Vimshottari', 'Dasha', 'The planetary periods: which planet is giving results now, down to Sookshma, and the order of the coming periods.', h + '<ul class="h10ins">' + ins.join('') + '</ul><h3 class="h10sub">Antardashas of ' + H10_PN[md.lord] + ' Mahadasha</h3>' + list + '<h3 class="h10sub">Mahadashas across life</h3>' + bar, 'running dasha of ' + p.name);
+  var bar = '<div class="h10life">' + life.map(function (m) { var a = Math.max(m.start.getTime(), t0), z = Math.min(m.end.getTime(), t1); return '<div style="flex:' + ((z - a) / 864e5).toFixed(0) + '" class="' + (now >= m.start && now < m.end ? 'cur' : '') + '"><b>' + m.lord + '</b></div>'; }).join('') + '</div><div class="h10lifeax"><span>Birth</span><span>Age 120</span></div>';
+  return h10sec('dasha', 'Vimshottari dasha', 'Life chapters (Dasha)', 'Each planet rules a fixed number of years, always in the same order (Ketu 7, Venus 20, Sun 6, Moon 10, Mars 7, Rahu 18, Jupiter 16, Saturn 19, Mercury 17). Each chapter is split into smaller and smaller parts, down to a few days.', ex, h + '<ul class="h10ins">' + ins.join('') + '</ul><h3 class="h10sub">Sub-chapters inside ' + H10_PN[md.lord] + '</h3>' + list + '<h3 class="h10sub">All chapters of life</h3>' + bar, 'running dasha of ' + p.name + ' in very simple words');
 }
 
 /* ---------------- Ashtakavarga ---------------- */
 function h10AV(p, c, now) {
-  var k = c.k, sav = c.av.sav, bav = c.av.bav, A = k.ascSign, hs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], v = function (h) { return sav[(A + h - 1) % 12]; }, ins = [];
-  var mx = Math.max.apply(null, sav), tot = sav.reduce(function (a, b) { return a + b; }, 0);
-  var bars = '<div class="h10sav">' + hs.map(function (h) { var x = v(h); return '<div><i style="height:' + (x / mx * 100).toFixed(0) + '%" class="' + (x >= 30 ? 'g' : x >= 25 ? 'y' : 'r') + '"></i><b>' + x + '</b><span>' + h + '</span></div>'; }).join('') + '</div><p class="h10cap">Sarvashtakavarga by house. Total ' + tot + ' (always 337); 28 per house is average.</p>';
-  var srt = hs.slice().sort(function (a, b) { return v(b) - v(a); });
-  ins.push(h10li('g', 'Strongest houses', srt.slice(0, 3).map(function (h) { return h10n(h) + ' (' + h10ht(h) + ') ' + v(h); }).join(', ') + ': these areas come easily.'));
-  ins.push(h10li('r', 'Weakest houses', srt.slice(-3).reverse().map(function (h) { return h10n(h) + ' (' + h10ht(h) + ') ' + v(h); }).join(', ') + ': these need effort.'));
-  ins.push(h10li(v(11) > v(10) && v(10) > v(9) ? 'g' : 'y', '9th → 10th → 11th: ' + v(9) + ' → ' + v(10) + ' → ' + v(11), v(11) > v(10) && v(10) > v(9) ? 'Rising points: effort turns into status and income.' : 'Not rising steadily: income does not follow effort automatically.'));
-  ins.push(h10li(v(12) < v(11) ? 'g' : 'r', '11th vs 12th: ' + v(11) + ' vs ' + v(12), v(12) < v(11) ? 'Gains exceed expenses: savings are possible.' : 'Expenses outweigh gains: watch spending.'));
-  ['Sa', 'Ju'].forEach(function (x) { var s = J.signOf(C.sidereal(x, now)), b = bav[x][s]; ins.push(h10li(b >= 4 ? 'g' : 'r', H10_PN[x] + ' now in ' + h10sg(s) + ' (' + h10n(J.houseFrom(A, s)) + ' house)', b + ' of 8 points in its own table, ' + sav[s] + ' in the total. ' + (b >= 4 ? 'A good passage for this house.' : 'A weak passage: the house is tested while ' + H10_PN[x] + ' is here.'))); });
+  var k = c.k, sav = c.av.sav, bav = c.av.bav, A = k.ascSign, hs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], v = function (h) { return sav[(A + h - 1) % 12]; }, ins = [], nm = h10first(p);
+  var mx = Math.max.apply(null, sav), srt = hs.slice().sort(function (a, b) { return v(b) - v(a); }), top = srt[0], low = srt[11];
+  var ex = 'Think of it as marks in an exam. The average is 28 points per house. ' + nm + '\'s ' + h10n(top) + ' house (' + h10ht(top) + ') has ' + v(top) + ' points: a top score, so this area tends to go smoothly. The ' + h10n(low) + ' house (' + h10ht(low) + ') has only ' + v(low) + ' points: that area needs more effort.';
+  var bars = '<div class="h10sav">' + hs.map(function (h) { var x = v(h); return '<div><i style="height:' + (x / mx * 100).toFixed(0) + '%" class="' + (x >= 30 ? 'g' : x >= 25 ? 'y' : 'r') + '"></i><b>' + x + '</b><span>' + h + '</span></div>'; }).join('') + '</div><p class="h10cap">Points for each house (1 to 12). Green 30 or more = strong · orange 25–29 = average · red under 25 = weak.</p>';
+  ins.push(h10li('g', 'Easiest areas of life', srt.slice(0, 3).map(function (h) { return h10ht(h).split(',')[0] + ' (' + h10n(h) + ', ' + v(h) + ')'; }).join(' · ')));
+  ins.push(h10li('r', 'Areas that need effort', srt.slice(-3).reverse().map(function (h) { return h10ht(h).split(',')[0] + ' (' + h10n(h) + ', ' + v(h) + ')'; }).join(' · ')));
+  ins.push(h10li(v(12) < v(11) ? 'g' : 'r', v(12) < v(11) ? 'Earns more than spends' : 'Spends as much as earns', 'Income house (11th) ' + v(11) + ' points, expense house (12th) ' + v(12) + '. ' + (v(12) < v(11) ? 'More points on income than expense: saving money comes naturally.' : 'Expense is as strong as income: saving needs discipline.')));
+  ['Sa', 'Ju'].forEach(function (x) { var s = J.signOf(C.sidereal(x, now)), b = bav[x][s], hh = J.houseFrom(A, s); ins.push(h10li(b >= 4 ? 'g' : 'r', H10_PN[x] + ' is now passing your ' + h10n(hh) + ' house', 'It gets ' + b + ' out of 8 points there. ' + (b >= 4 ? '4 or more is good: its stay in this house (' + h10ht(hh) + ') helps.' : 'Under 4 is weak: while it stays in this house, ' + h10ht(hh).split(',')[0] + ' feels some pressure.'))); });
   var grid = '<div class="tw"><table class="h10bav"><tr><th></th>' + hs.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr>' + J.P7.map(function (x) { return '<tr><th class="pc-' + x + '">' + x + '</th>' + hs.map(function (h) { var n = bav[x][(A + h - 1) % 12]; return '<td class="b' + n + '">' + n + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
-  return h10sec('av', 'Ashtakavarga', 'Ashtakavarga', 'Points each planet gives to every house. More points: that house gives results more easily, and transits through it go better.', bars + '<ul class="h10ins">' + ins.join('') + '</ul><details class="h10more"><summary>Planet-wise points (BAV) by house</summary>' + grid + '<p class="h10cap">Each planet gives 0 to 8 points per house; 4 or more is good for that planet\'s transit.</p></details>', 'Ashtakavarga of ' + p.name);
+  return h10sec('av', 'Ashtakavarga', 'House score card', 'Every planet gives each house 0 to 8 points. Adding them up gives each house a score. A high score means that area of life works smoothly, and planets passing through it give better results.', ex, bars + '<ul class="h10ins">' + ins.join('') + '</ul><details class="h10more"><summary>Points from each planet</summary>' + grid + '<p class="h10cap" style="text-align:left">Row = planet, column = house. When a planet passes a house where it has 4 or more points, that period goes well for that house.</p></details>', 'Ashtakavarga of ' + p.name + ' in very simple words');
 }
 
 /* ---------------- page ---------------- */
@@ -156,14 +160,14 @@ function HomeScreen() {
   try {
     body = h10Lagna(p, c, sb) + h10D9(p, c) + h10Moon(p, c, sb, now) + h10Chalit(p, c) + h10Dasha(p, c, sb, now) + h10AV(p, c, now);
   } catch (e) { body = '<div class="empty">Could not compute: ' + esc(e.message) + '</div>'; if (window.console) console.error(e); }
-  var glance = [['Lagna', h10sg(k.ascSign) + ' ' + k.ascDeg], ['Moon', h10sg(k.P.Mo.sign) + ' · ' + k.P.Mo.nak.name], ['Sun', h10sg(k.P.Su.sign)], ['Dasha', ch.slice(0, 2).map(function (d) { return H10_PN[d.lord]; }).join(' › ')], ['Saturn', ss.label]];
+  var glance = [['Rising sign (lagna)', h10sg(k.ascSign)], ['Moon sign (rashi)', h10sg(k.P.Mo.sign)], ['Birth star', k.P.Mo.nak.name], ['Sun sign', h10sg(k.P.Su.sign)], ['Life chapter now', ch.slice(0, 2).map(function (d) { return H10_PN[d.lord]; }).join(' › ')], ['Saturn now', ss.label]];
   return '<div class="h10"><header class="h10top"><div class="h10row"><div><h1>' + esc(p.name) + '</h1><p>' + esc(birthLine(p)) + '</p></div><button class="h10pick" data-act="pickPerson">Change</button></div>' +
     '<dl class="h10gl">' + glance.map(function (g) { return '<div><dt>' + g[0] + '</dt><dd>' + esc(g[1]) + '</dd></div>'; }).join('') + '</dl></header>' +
     '<nav class="h10idx" id="h10idx">' + H10_SECS.map(function (s) { return '<button data-act="h10jump" data-v="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</nav>' +
-    '<main class="h10main">' + body + '<p class="h10foot">Calculated with Lahiri ayanamsa (KP ayanamsa for cusps and Chalit). Every line above is a fact of the chart with its reason; timing predictions are not shown here.</p></main><div style="height:84px"></div></div>';
+    '<main class="h10main">' + body + '<p class="h10foot">Calculated the standard Indian way (Lahiri). This page describes the chart; it does not predict dates.</p></main><div style="height:84px"></div></div>';
 }
 ACT.h10jump = function (el) { var t = document.getElementById('h10-' + el.dataset.v); if (!t) return; var y = t.getBoundingClientRect().top + window.scrollY - 56; window.scrollTo({ top: y, behavior: 'smooth' }); };
-ACT.h10ask = function (el) { var p = curP(); U.ltPend = 'Explain the ' + el.dataset.q + ' in detail: what it shows, using the chart facts.'; go('ai'); };
+ACT.h10ask = function (el) { var p = curP(); U.ltPend = 'Explain the ' + el.dataset.q + '. Use plain everyday language a non-astrologer understands, explain every term, and give 1-2 examples from this chart.'; go('ai'); };
 
 (function () {
   var css = '.h10{--ink:#15233B;--ink2:#2B3D5C;--sf:#E08A00;--kum:#B42318;--leaf:#1F7A4D;--mut:#5B6577;--line:#E3E6EC;--bg:#F4F5F8;--gbg:#E5F2EA;--rbg:#FBE8E6;--ybg:#FDF2DC;background:var(--bg);color:var(--ink);font-family:Inter,var(--sans),sans-serif;min-height:100vh}' +
@@ -182,6 +186,7 @@ ACT.h10ask = function (el) { var p = curP(); U.ltPend = 'Explain the ' + el.data
     '.h10life{display:flex;height:30px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}.h10life div{display:grid;place-items:center;font-size:10.5px;color:var(--mut);border-right:1px solid var(--line);min-width:0}.h10life div.cur{background:var(--sf);color:#fff}.h10lifeax{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:3px}' +
     '.h10sav{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:130px;padding-top:6px}.h10sav div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px}.h10sav i{width:100%;border-radius:4px 4px 0 0}.h10sav i.g{background:var(--leaf)}.h10sav i.y{background:var(--sf)}.h10sav i.r{background:var(--kum)}.h10sav b{font-size:11.5px;margin-top:3px}.h10sav span{color:var(--mut);font-size:10.5px}' +
     '.h10bav{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;text-align:center}.h10bav th{font-size:11px;color:var(--mut);padding:3px}.h10bav td{padding:5px 0;border:1px solid #fff}.h10bav .b0,.h10bav .b1,.h10bav .b2{background:var(--rbg)}.h10bav .b3{background:#F6F0E4}.h10bav .b4{background:#EEF4EF}.h10bav .b5,.h10bav .b6{background:var(--gbg)}.h10bav .b7,.h10bav .b8{background:#CFE7D8;font-weight:700}' +
+    '.h10ex{background:#FDF6E7;border:1px solid #F1DDB0;border-radius:12px;padding:11px 12px;margin:0 0 12px;font-size:14px;line-height:1.55;color:#3A3020}.h10ex>b:first-child{display:block;font-size:11.5px;color:#9A6A00;margin-bottom:3px}.h10chainv span small{display:block;font-weight:400;font-size:10.5px;margin-top:2px}.h10gl div:last-child{grid-column:auto}' +
     '.h10foot{font-size:12px;color:var(--mut);line-height:1.5;margin:14px 4px}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();
