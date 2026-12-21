@@ -23,7 +23,9 @@ function h10sec(id, kicker, title, what, ex, body, ask) {
     (ex ? '<div class="h10ex"><b>Example</b>' + ex + '</div>' : '') + body +
     (ask ? '<button class="h10ask" data-act="h10ask" data-q="' + esc(ask) + '">Ask AI to explain more</button>' : '') + '</section>';
 }
+var H10_NOCHART = false;
 function h10chart(c, tab, cap) {
+  if (H10_NOCHART) return '';
   var m = asModel(c, tab);
   return '<div class="h10chart">' + Charts.north(m.rows, m.signs, {}) + '<div class="h10deg">' + (m.deg || []).map(function (d) { return '<span class="pc-' + d[0] + '"><b>' + d[0] + '</b> ' + esc(d[1]) + '</span>'; }).join('') + '</div>' +
     '<p class="h10cap">Short names: Su Sun · Mo Moon · Ma Mars · Me Mercury · Ju Jupiter · Ve Venus · Sa Saturn · Ra Rahu · Ke Ketu · La Lagna. The small number is the planet\'s degree. ↑ exalted, ↓ debilitated, * retrograde (moving backwards), ^ combust (hidden by the Sun).' + (cap ? ' ' + cap : '') + '</p></div>';
@@ -112,7 +114,7 @@ function h10Chalit(p, c) {
   var k = c.k, B = h10Bhava(c), ins = [], nm = h10first(p);
   var rows = [{ h: 1, code: 'La', deg: String(Math.floor(k.asc % 30)), cls: 'pc-La' }].concat(k.planets.map(function (q) { return { h: B.bh[q.code], code: q.code, deg: String(Math.floor(q.lon % 30)), mark: asMarks(q.code, q.sign, q.lon % 30, -1, 0, q.retro, q.combust), cls: 'pc-' + q.code }; }));
   var signs = []; for (var h = 1; h <= 12; h++) signs.push(Math.floor(B.mid[h] / 30));
-  var chart = '<div class="h10chart">' + Charts.north(rows, signs, {}) + '<p class="h10cap">Same short names as above. Each box shows the sign at the middle of that house.</p></div>';
+  var chart = H10_NOCHART ? '' : '<div class="h10chart">' + Charts.north(rows, signs, {}) + '<p class="h10cap">Same short names as above. Each box shows the sign at the middle of that house.</p></div>';
   var mv = k.planets.filter(function (q) { return B.bh[q.code] !== q.house; });
   var ex = mv.length ? 'In ' + nm + '\'s birth chart ' + H10_PN[mv[0].code] + ' is in the ' + h10n(mv[0].house) + ' house. But it sits near the edge, so in the Chalit chart it falls into the ' + h10n(B.bh[mv[0].code]) + ' house. So ' + H10_PN[mv[0].code] + ' works more for ' + h10ht(B.bh[mv[0].code]).split(',')[0] + ' than for ' + h10ht(mv[0].house).split(',')[0] + '. It is like a house on the border of two towns that actually gets its water from the neighbouring town.'
     : 'In ' + nm + '\'s chart no planet sits near a house edge, so every planet works for the same house in both charts.';
@@ -193,24 +195,76 @@ function h10Sum(p, c, sb, now) {
   return out;
 }
 var H10_CARD = { lagna: ['Your birth chart', 'Lagna kundli'], d9: ['Inner strength', 'Navamsha'], moon: ['Mind and feelings', 'Moon chart'], chalit: ['Planets near house borders', 'Chalit'], dasha: ['Life chapters', 'Dasha'], av: ['House score card', 'Ashtakavarga'] };
-function HomeScreen(sec) {
-  var p = curP(); if (!p) return noPerson();
-  var c = calcP(p), k = c.k, sb = sbOf(c), now = new Date(), ch = h10chain(c, now), ss = N.sadeSati(c, now), body;
-  var F = { lagna: function () { return h10Lagna(p, c, sb); }, d9: function () { return h10D9(p, c); }, moon: function () { return h10Moon(p, c, sb, now); }, chalit: function () { return h10Chalit(p, c); }, dasha: function () { return h10Dasha(p, c, sb, now); }, av: function () { return h10AV(p, c, now); } };
-  if (sec && F[sec]) {
-    var i = H10_SECS.map(function (x) { return x[0]; }).indexOf(sec), nx = H10_SECS[i + 1], pv = H10_SECS[i - 1];
-    try { body = F[sec](); } catch (e) { body = '<div class="empty">Could not compute: ' + esc(e.message) + '</div>'; }
-    return '<div class="h10"><header class="h10bar"><button data-go="h">‹ ' + esc(h10first(p)) + '</button><span>' + (i + 1) + ' of 6</span></header><main class="h10main">' + body +
-      '<div class="h10nav2">' + (pv ? '<button data-go="h/' + pv[0] + '">‹ ' + H10_CARD[pv[0]][1] + '</button>' : '<span></span>') + (nx ? '<button class="pri" data-go="h/' + nx[0] + '">' + H10_CARD[nx[0]][1] + ' ›</button>' : '<button class="pri" data-go="h">Done</button>') + '</div></main><div style="height:84px"></div></div>';
-  }
-  var S = {}; try { S = h10Sum(p, c, sb, now); } catch (e) { if (window.console) console.error(e); }
-  var glance = [['Rising sign', h10sg(k.ascSign)], ['Moon sign', h10sg(k.P.Mo.sign)], ['Birth star', k.P.Mo.nak.name], ['Chapter now', ch.slice(0, 2).map(function (d) { return H10_PN[d.lord]; }).join(' › ')]];
-  return '<div class="h10"><header class="h10top"><div class="h10row"><div><h1>' + esc(p.name) + '</h1><p>' + esc(birthLine(p)) + '</p></div><button class="h10pick" data-act="pickPerson">Change</button></div>' +
-    '<dl class="h10gl">' + glance.map(function (g) { return '<div><dt>' + g[0] + '</dt><dd>' + esc(g[1]) + '</dd></div>'; }).join('') + '</dl></header>' +
-    '<main class="h10main"><p class="h10lead">Six ways to look at one chart. Tap a card to read it in simple words.</p>' +
-    H10_SECS.map(function (x, i) { var id = x[0]; return '<button class="h10card" data-go="h/' + id + '"><span class="h10num">' + (i + 1) + '</span><div><small>' + H10_CARD[id][1] + '</small><b>' + H10_CARD[id][0] + '</b><p>' + esc(S[id] || '') + '</p></div><i>›</i></button>'; }).join('') +
-    '<p class="h10foot">Calculated the standard Indian way (Lahiri). These pages describe the chart; they do not predict dates.</p></main><div style="height:84px"></div></div>';
+/* ---------------- tab workspace: one chart per tab, big chart first, plain-words reading below ---------------- */
+var H10_TABS = [['basic', 'Basic'], ['lagna', 'Lagna'], ['d9', 'Navamsha'], ['moon', 'Moon'], ['chalit', 'Chalit'], ['planets', 'Planets'], ['dasha', 'Dasha'], ['av', 'Ashtakavarga'], ['kk', 'Karakamsha'], ['sw', 'Swamsa'], ['transit', 'Transit'], ['sb', 'Shadbala']];
+function h10ak(c) { var k = c.k, best = null; J.P7.forEach(function (x) { var d = k.P[x].lon % 30; if (!best || d > best.d) best = { x: x, d: d }; }); return best.x; }
+function h10degs(list) { return '<div class="h10dg">' + list.map(function (d) { return '<span class="pc-' + d[0] + '"><b>' + d[0] + '</b> ' + esc(d[1]) + '</span>'; }).join('') + '</div>'; }
+var H10_LEG = '<div class="h10leg"><span>* Retrograde</span><span>^ Combust</span><span>□ Vargottama</span><span>↑ Exalted</span><span>↓ Debilitated</span></div><p class="h10key">Numbers in the chart are signs: 1 Aries, 2 Taurus, 3 Gemini, 4 Cancer, 5 Leo, 6 Virgo, 7 Libra, 8 Scorpio, 9 Sagittarius, 10 Capricorn, 11 Aquarius, 12 Pisces. The top middle box is the 1st house.</p>';
+function h10big(c, id, now) {
+  var k = c.k, rows, signs = [], deg, m, i, pl = function (q, h, lonInSign, sign) { return { h: h, code: q.code, deg: String(Math.floor(lonInSign)), mark: asMarks(q.code, sign, lonInSign, q.sign, 0, q.retro, q.combust), cls: 'pc-' + q.code }; };
+  var d1deg = [['La', J.dms(k.asc % 30, true)]].concat(k.planets.map(function (q) { return [q.code, J.dms(q.lon % 30, true)]; }));
+  if (id === 'lagna' || id === 'd9' || id === 'moon') { m = asModel(c, id === 'd9' ? 'navamsha' : id); return Charts.north(m.rows, m.signs, { big: 1 }) + H10_LEG + h10degs(m.deg || d1deg); }
+  if (id === 'transit') { m = asModel(c, 'transit', U.h10tr || 'lagna'); return '<div class="h10tog">' + [['moon', 'From Moon'], ['lagna', 'From Lagna']].map(function (t) { return '<button data-act="h10tr" data-v="' + t[0] + '" class="' + ((U.h10tr || 'lagna') === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' + Charts.north(m.rows, m.signs, { big: 1 }) + H10_LEG + h10degs(m.deg); }
+  if (id === 'chalit') { var B = h10Bhava(c); rows = [{ h: 1, code: 'La', deg: String(Math.floor(k.asc % 30)), cls: 'pc-La' }].concat(k.planets.map(function (q) { return pl(q, B.bh[q.code], q.lon % 30, q.sign); })); for (i = 1; i <= 12; i++) signs.push(Math.floor(B.mid[i] / 30)); return Charts.north(rows, signs, { big: 1 }) + H10_LEG + h10degs(d1deg); }
+  if (id === 'kk' || id === 'sw') { var ak = h10ak(c), ks = J.varga(k.P[ak].lon, 9).sign; for (i = 0; i < 12; i++) signs.push((ks + i) % 12);
+    if (id === 'kk') rows = [{ h: J.houseFrom(ks, k.ascSign), code: 'La', deg: String(Math.floor(k.asc % 30)), cls: 'pc-La' }].concat(k.planets.map(function (q) { return pl(q, J.houseFrom(ks, q.sign), q.lon % 30, q.sign); }));
+    else { var la9 = J.varga(k.asc, 9); rows = [{ h: J.houseFrom(ks, la9.sign), code: 'La', deg: String(Math.floor(la9.deg)), cls: 'pc-La' }].concat(k.planets.map(function (q) { var v = J.varga(q.lon, 9); return pl(q, J.houseFrom(ks, v.sign), v.deg, v.sign); })); }
+    return Charts.north(rows, signs, { big: 1 }) + H10_LEG + h10degs(d1deg); }
+  if (id === 'av') { for (i = 0; i < 12; i++) signs.push((k.ascSign + i) % 12); var nums = signs.map(function (sg) { return c.av.sav[sg]; }); return Charts.north([], signs, { big: 1, nums: nums, numCls: function (v) { return v >= 30 ? 'g' : v >= 25 ? 'm' : 'b'; } }) + '<p class="h10key">Each box shows the total points of that house (sarvashtakavarga). 28 is average.</p>'; }
+  return '';
 }
+function h10Basic(p, c, now) {
+  var k = c.k, mo = k.P.Mo, el = ((mo.lon - k.P.Su.lon) % 360 + 360) % 360, t = Math.floor(el / 12) + 1, tn = t === 15 ? 'Purnima' : t === 30 ? 'Amavasya' : J.TITHIS[(t - 1) % 15], ch = h10chain(c, now);
+  var rows = [['Name', esc(p.name)], ['Birth', esc(birthLine(p))], ['Place', (+p.lat).toFixed(2) + '° N, ' + (+p.lon).toFixed(2) + '° E'], ['Rising sign (lagna)', h10sg(k.ascSign) + ' ' + k.ascDeg + ' · owner ' + H10_PN[J.RULER[k.ascSign]]], ['Moon sign (rashi)', h10sg(mo.sign) + ' · owner ' + H10_PN[J.RULER[mo.sign]]], ['Birth star (nakshatra)', mo.nak.name + ', pada ' + mo.nak.pada + ' · owner ' + H10_PN[mo.nak.lord]], ['Sun sign', h10sg(k.P.Su.sign)], ['Lunar day (tithi)', (el < 180 ? 'Shukla' : 'Krishna') + ' ' + tn], ['Weekday of birth', ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][c.birth.getDay()]], ['Soul planet (atmakaraka)', H10_PN[h10ak(c)]], ['Life chapter now', ch.slice(0, 2).map(function (d) { return H10_PN[d.lord]; }).join(' › ') + ' (till ' + N.dmy(ch[1].end) + ')'], ['Saturn now', esc(N.sadeSati(c, now).label)], ['Ayanamsa', 'Lahiri']];
+  return '<section class="h10s"><div class="h10sh"><span class="h10k">Basic details</span><h2>' + esc(p.name) + '</h2><p>The key facts of this birth chart on one card. Tap the other tabs to see each chart.</p></div><table class="h10kv">' + rows.map(function (r) { return '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>'; }).join('') + '</table></section>';
+}
+function h10Planets(p, c, sb) {
+  var k = c.k, tab = '<div class="tw"><table class="h10tab"><tr><th>Planet</th><th>Sign</th><th>Degree</th><th>Star (pada)</th><th>House</th></tr>' + k.planets.map(function (q) { return '<tr><td><b class="pc-' + q.code + '">' + H10_PN[q.code] + '</b>' + (q.retro && q.code !== 'Ra' && q.code !== 'Ke' ? ' <small>R</small>' : '') + '</td><td>' + J.SG3[q.sign] + '</td><td>' + q.deg + '</td><td>' + q.nak.name + ' (' + q.nak.pada + ')</td><td>' + q.house + '</td></tr>'; }).join('') + '</table></div>';
+  var ins = k.planets.map(function (q) { var v = h10pv(c, q.code, sb), mean = (KB.IN_HOUSE[q.code] && KB.IN_HOUSE[q.code][q.house]) || ''; return h10li(v.cls, H10_PN[q.code] + ' in the ' + h10n(q.house) + ' house: ' + v.word, (mean ? mean.charAt(0).toUpperCase() + mean.slice(1) + '. ' : '') + v.text); });
+  return h10sec('planets', 'Planets', 'Each planet, one by one', 'Where every planet sits, what it owns and how well it can deliver.', '', tab + h10list(ins), 'planets of ' + p.name + ' one by one in simple words');
+}
+function h10KK(p, c, sw) {
+  var k = c.k, ak = h10ak(c), ks = J.varga(k.P[ak].lon, 9).sign, nm = h10first(p), ins = [];
+  var inK = k.planets.filter(function (q) { return (sw ? J.varga(q.lon, 9).sign : q.sign) === ks; }), in12 = k.planets.filter(function (q) { return (sw ? J.varga(q.lon, 9).sign : q.sign) === (ks + 11) % 12; }), in10 = k.planets.filter(function (q) { return (sw ? J.varga(q.lon, 9).sign : q.sign) === (ks + 9) % 12; });
+  ins.push(h10li('n', 'Soul planet: ' + H10_PN[ak], 'The planet with the highest degree in its sign (' + k.P[ak].deg + ') is the atmakaraka, the soul\'s main wish in this life.'));
+  ins.push(h10li('n', 'Karakamsha sign: ' + h10sg(ks), 'The sign where ' + H10_PN[ak] + ' falls in the Navamsha. It is taken as the 1st house of this chart.'));
+  ins.push(h10li(inK.length ? 'g' : 'n', 'In the 1st house of this chart', inK.length ? h10who(c, inK) + ': they shape the person\'s talents and calling.' : 'No planet: read it by its owner, ' + H10_PN[J.RULER[ks]] + '.'));
+  ins.push(h10li('n', '10th from it (work and calling)', in10.length ? h10who(c, in10) + ' sit here.' : 'Empty; its owner ' + H10_PN[J.RULER[(ks + 9) % 12]] + ' guides the line of work.'));
+  ins.push(h10li('n', '12th from it (spiritual side)', in12.length ? h10who(c, in12) + ' sit here and show the spiritual leaning.' : 'Empty.'));
+  var ex = nm + '\'s soul planet is ' + H10_PN[ak] + '. In the Navamsha it falls in ' + h10sg(ks) + ', so ' + h10sg(ks) + ' is the starting point of this chart. Astrologers read it for the person\'s deeper calling: which work gives satisfaction, not only money.';
+  return sw ? h10sec('sw', 'Swamsa', 'The soul chart in Navamsha', 'The Navamsha chart turned so that the Karakamsha sign is the 1st house. It shows inner talents and the path that feels right.', ex, h10list(ins), 'Swamsa chart of ' + p.name + ' in simple words')
+    : h10sec('kk', 'Karakamsha', 'The soul chart', 'The birth chart turned so that the sign of the soul planet (atmakaraka) in the Navamsha becomes the 1st house. It shows the deeper purpose and the calling.', ex, h10list(ins), 'Karakamsha chart of ' + p.name + ' in simple words');
+}
+function h10Transit(p, c, now) {
+  var k = c.k, base = (U.h10tr || 'lagna') === 'moon' ? k.P.Mo.sign : k.ascSign, ins = [];
+  C.BODIES.forEach(function (x) { var lon = ((C.sidereal(x, now) % 360) + 360) % 360, s = Math.floor(lon / 30), hm = J.houseFrom(k.P.Mo.sign, s), hl = J.houseFrom(k.ascSign, s), good = (AS_GOOD_MOON[x] || []).indexOf(hm) >= 0, rt = x !== 'Ra' && x !== 'Ke' && C.speed(x, now) < 0;
+    ins.push(h10li(good ? 'g' : 'y', H10_PN[x] + ' in ' + h10sg(s) + (rt ? ' (moving backwards)' : ''), h10n(hl) + ' from the lagna (' + h10ht(hl).split(',')[0] + '), ' + h10n(hm) + ' from the Moon: ' + (good ? 'a helpful position.' : 'a testing position.'))); });
+  ins.sort(function (a, b) { return 0; });
+  var ss = N.sadeSati(c, now);
+  return h10sec('transit', 'Transit (gochar)', 'Where the planets are today', 'The planets keep moving. Their position today, laid over the birth chart, shows which areas are being pushed right now. Slow planets (Saturn, Jupiter, Rahu, Ketu) matter most; the Moon changes sign every 2–3 days.', 'Saturn today is ' + h10n(ss.house) + ' from ' + h10first(p) + '\'s Moon: ' + esc(ss.label) + '. Saturn stays about 2½ years in one sign, so this mood lasts' + (ss.until ? ' until ' + N.dmy(ss.until) : '') + '.', h10list(ins), 'today\'s transits for ' + p.name + ' in simple words');
+}
+function h10SB(p, c, sb) {
+  var rows = J.P7.map(function (x) { return [x, sb.P[x]]; }).sort(function (a, b) { return b[1].ratio - a[1].ratio; });
+  var bars = '<div class="h10sb">' + rows.map(function (r) { var w = Math.min(100, r[1].ratio / 2 * 100); return '<div><b class="pc-' + r[0] + '">' + H10_PN[r[0]] + '</b><i><u class="' + (r[1].ratio >= 0.99 ? 'g' : 'r') + '" style="width:' + w.toFixed(0) + '%"></u><em></em></i><span>' + r[1].ratio.toFixed(2) + '</span></div>'; }).join('') + '</div><p class="h10key">The line marks 1.00: the strength a planet needs. Longer bar = stronger.</p>';
+  var ins = rows.map(function (r) { return h10li(r[1].ratio >= 1.1 ? 'g' : r[1].ratio >= 0.99 ? 'n' : 'r', H10_PN[r[0]] + ': ' + h10str(r[1].ratio), r[1].rupa.toFixed(2) + ' points of the ' + r[1].req + ' it needs.'); });
+  return h10sec('sb', 'Shadbala', 'Planet strength score', 'Six kinds of strength (position, direction, time, motion, nature, aspects) added into one score for each planet. A strong planet delivers its results easily; a weak one needs support.', 'The strongest planet here is ' + H10_PN[rows[0][0]] + ' (' + rows[0][1].ratio.toFixed(2) + '); the least strong is ' + H10_PN[rows[6][0]] + ' (' + rows[6][1].ratio.toFixed(2) + '). Like marks out of what is needed to pass: 1.00 is a pass.', bars + h10list(ins), 'Shadbala of ' + p.name + ' in simple words');
+}
+function HomeScreen(tab) {
+  var p = curP(); if (!p) return noPerson();
+  var ids = H10_TABS.map(function (t) { return t[0]; }); tab = ids.indexOf(tab) >= 0 ? tab : 'lagna';
+  var c = calcP(p), sb = sbOf(c), now = new Date(), name = (H10_TABS.filter(function (t) { return t[0] === tab; })[0] || [])[1], big = '', body = '';
+  try {
+    H10_NOCHART = true;
+    big = h10big(c, tab, now);
+    body = { basic: function () { return h10Basic(p, c, now); }, lagna: function () { return h10Lagna(p, c, sb); }, d9: function () { return h10D9(p, c); }, moon: function () { return h10Moon(p, c, sb, now); }, chalit: function () { return h10Chalit(p, c); }, planets: function () { return h10Planets(p, c, sb); }, dasha: function () { return h10Dasha(p, c, sb, now); }, av: function () { return h10AV(p, c, now); }, kk: function () { return h10KK(p, c, false); }, sw: function () { return h10KK(p, c, true); }, transit: function () { return h10Transit(p, c, now); }, sb: function () { return h10SB(p, c, sb); } }[tab]();
+  } catch (e) { body = '<div class="empty">Could not compute: ' + esc(e.message) + '</div>'; if (window.console) console.error(e); }
+  H10_NOCHART = false;
+  return '<div class="h10"><header class="h10hd"><div><b>' + esc(p.name) + '</b><span>' + esc(birthLine(p)) + '</span></div><button class="h10pick" data-act="pickPerson">Change</button></header>' +
+    '<nav class="h10tabs" id="h10tabs">' + H10_TABS.map(function (t) { return '<button data-go="h/' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</nav>' +
+    '<main class="h10main"><div class="h10chat"><input class="inp" id="asQ" data-ctx="' + esc(name + ' chart of ' + p.name) + '" placeholder="Chat with the ' + esc(name) + ' chart" autocomplete="off"><button data-act="asAsk" aria-label="Ask">➤</button></div>' +
+    (big ? '<div class="h10bigc">' + big + '</div>' : '') + body + '</main><div style="height:84px"></div></div>';
+}
+ACT.h10tr = function (el) { U.h10tr = el.dataset.v; rerender(true); };
 ACT.h10jump = function (el) { var t = document.getElementById('h10-' + el.dataset.v); if (!t) return; var y = t.getBoundingClientRect().top + window.scrollY - 56; window.scrollTo({ top: y, behavior: 'smooth' }); };
 ACT.h10ask = function (el) { var p = curP(); U.ltPend = 'Explain the ' + el.dataset.q + '. Use plain everyday language a non-astrologer understands, explain every term, and give 1-2 examples from this chart.'; go('ai'); };
 
@@ -235,6 +289,15 @@ ACT.h10ask = function (el) { var p = curP(); U.ltPend = 'Explain the ' + el.data
     '.h10bar{position:sticky;top:0;z-index:6;display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:#fff;padding:12px 14px}.h10bar button{background:none;border:0;color:#fff;font:600 15px Inter,sans-serif;padding:4px 0}.h10bar span{font-size:12.5px;opacity:.7}' +
     '.h10lead{font-size:14px;color:var(--mut);margin:14px 4px 4px}.h10card{display:grid;grid-template-columns:30px 1fr 14px;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 12px;margin:10px 0;font-family:inherit;color:var(--ink)}.h10card small{display:block;font-size:11.5px;color:var(--mut);font-weight:600}.h10card b{display:block;font:500 18px/1.25 Fraunces,Georgia,serif;margin:1px 0 4px}.h10card p{margin:0;font-size:13.5px;line-height:1.45;color:#3A4558}.h10card i{font-style:normal;font-size:22px;color:var(--mut)}.h10num{width:30px;height:30px;border-radius:50%;background:var(--ybg);color:#9A6A00;display:grid;place-items:center;font-weight:700;font-size:14px}' +
     '.h10nav2{display:flex;justify-content:space-between;gap:10px;margin:6px 0 10px}.h10nav2 button{flex:1;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px;font:600 14px Inter,sans-serif;color:var(--ink)}.h10nav2 button.pri{background:var(--ink);color:#fff;border-color:var(--ink)}' +
+    '.h10hd{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--ink);color:#fff;padding:12px 14px}.h10hd b{display:block;font:500 19px Fraunces,Georgia,serif}.h10hd span{font-size:12px;opacity:.7}' +
+    '.h10tabs{position:sticky;top:0;z-index:7;display:flex;overflow-x:auto;background:#fff;border-bottom:1px solid var(--line);scrollbar-width:none}.h10tabs::-webkit-scrollbar{display:none}.h10tabs button{flex:none;background:none;border:0;border-bottom:3px solid transparent;padding:13px 14px 11px;font:600 13.5px Inter,sans-serif;color:var(--mut);text-transform:uppercase;letter-spacing:.02em}.h10tabs button.on{color:var(--ink);border-color:var(--ink)}' +
+    '.h10chat{display:flex;gap:8px;align-items:center;margin:12px 0}.h10chat .inp{flex:1;border:1.5px solid #C9CED8;border-radius:24px;padding:11px 16px;font-size:14.5px;background:#fff}.h10chat button{width:46px;height:46px;border-radius:50%;border:0;background:var(--sf);color:#fff;font-size:18px;flex:none}' +
+    '.h10bigc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 8px 12px}.h10bigc .kchart{max-width:none}.h10bigc .kchart.big .sn{font-size:15px;fill:#6E7686}.h10bigc .kchart .num{font:700 20px Inter,sans-serif}.h10bigc .kchart .num.g{fill:#1F7A4D}.h10bigc .kchart .num.m{fill:#B57400}.h10bigc .kchart .num.b{fill:#B42318}' +
+    '.h10leg{display:flex;flex-wrap:wrap;gap:4px 14px;background:#FCEBDD;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:12.5px;font-weight:600;color:#5A3A1E}.h10key{font-size:12px;color:var(--mut);line-height:1.45;margin:8px 4px 0}' +
+    '.h10dg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 8px;margin:10px 4px 0;font-size:13px;font-variant-numeric:tabular-nums}.h10dg b{margin-right:4px}' +
+    '.h10tog{display:flex;gap:6px;margin:2px 0 8px}.h10tog button{flex:1;border:0;border-radius:8px;padding:10px;font:600 14px Inter,sans-serif;background:#E9ECF1;color:var(--ink)}.h10tog button.on{background:var(--sf);color:#fff}' +
+    '.h10kv{width:100%;border-collapse:collapse;font-size:14px}.h10kv th{text-align:left;font-weight:500;color:var(--mut);padding:9px 8px 9px 0;width:44%;vertical-align:top;border-top:1px solid var(--line)}.h10kv td{padding:9px 0;font-weight:600;border-top:1px solid var(--line)}' +
+    '.h10sb div{display:grid;grid-template-columns:72px 1fr 40px;gap:8px;align-items:center;font-size:13px;margin:8px 0}.h10sb i{height:10px;border-radius:5px;background:#E6ECEA;position:relative;display:block}.h10sb u{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--leaf)}.h10sb u.r{background:var(--kum)}.h10sb em{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--ink)}.h10sb span{text-align:right}' +
     '.h10foot{font-size:12px;color:var(--mut);line-height:1.5;margin:14px 4px}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();
@@ -250,7 +313,7 @@ IC.h = IC.kundli;
     if (scr !== 'h') return r0();
     applySettings(); var html; try { html = HomeScreen(pr[1]); } catch (e) { html = '<div class="empty"><h2>Something went wrong</h2>' + esc(e.message) + '</div>'; if (window.console) console.error(e); }
     $('#app').innerHTML = html; $('#nav').innerHTML = NAVS.map(function (x) { return '<button data-go="' + x[0] + '" class="' + (x[0] === scr ? 'on' : '') + '">' + icon(x[0]) + x[1] + '</button>'; }).join('');
-    document.body.setAttribute('data-scr', 'h'); var fb = document.getElementById('askfab'); if (fb) fb.remove();
+    document.body.setAttribute('data-scr', 'h'); var at = document.querySelector('.h10tabs .on'); if (at) { var nv = at.parentNode; nv.scrollLeft = at.offsetLeft - (nv.clientWidth - at.offsetWidth) / 2; } var fb = document.getElementById('askfab'); if (fb) fb.remove();
     window.scrollTo(0, U.keepY || 0);
   };
   var tb = window.trikaalBack; window.trikaalBack = function () { var p = parts(); if (p[0] === 'h' && p.length < 2 && !$('#scrim')) return 'false'; return tb(); };

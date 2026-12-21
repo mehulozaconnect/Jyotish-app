@@ -16,7 +16,7 @@ var Charts = (function () {
   function north(rows, signs, opts) {
     opts = opts || {};
     var byH = {}; rows.forEach(function (r) { (byH[r.h] = byH[r.h] || []).push(r); });
-    var s = '<svg class="kchart" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg"><rect class="frame" x="1" y="1" width="398" height="398" rx="6"/>';
+    var s = '<svg class="kchart' + (opts.big ? ' big' : '') + '" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg"><rect class="frame" x="1" y="1" width="398" height="398" rx="6"/>';
     (opts.hl || []).forEach(function (h, i) { var pts = HPOLY[h]; if (pts) s += '<polygon class="hlh' + (i === 0 ? ' main' : '') + '" points="' + pts + '"/>'; });
     s += '<path class="ln" d="M1 1L399 399M399 1L1 399M200 1L399 200L200 399L1 200Z"/>';
     for (var h = 1; h <= 12; h++) {
@@ -28,6 +28,7 @@ var Charts = (function () {
       if (n >= 5) { fs = 11; lh = 13; }
       if (n >= 7) { fs = 10; lh = 11.5; }
       if (kind === 'd' && n >= 5) { cols = 2; fs = 11.5; lh = 15; }
+      if (opts.big) { var sc = n >= 4 ? 1.15 : 1.4; fs *= sc; lh *= sc; }
       var rowsN = Math.ceil(n / cols), x0 = g[0], y0;
       if (kind === 't') { var dir = (h === 2 || h === 12) ? 1 : -1; var base = (h === 2 || h === 12) ? 17 : 389; y0 = dir > 0 ? base : base - (rowsN - 1) * lh; if (n === 1) y0 = (h === 2 || h === 12) ? 34 : 372; if (n === 2 && dir > 0) y0 = 24; if (n === 2 && dir < 0) y0 = 362; }
       else y0 = g[1] - (rowsN - 1) * lh / 2 + fs * 0.36;
