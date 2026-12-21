@@ -200,16 +200,22 @@ var H10_TABS = [['basic', 'Basic'], ['lagna', 'Lagna'], ['d9', 'Navamsha'], ['mo
 function h10ak(c) { var k = c.k, best = null; J.P7.forEach(function (x) { var d = k.P[x].lon % 30; if (!best || d > best.d) best = { x: x, d: d }; }); return best.x; }
 function h10degs(list) { return '<div class="h10dg">' + list.map(function (d) { return '<span class="pc-' + d[0] + '"><b>' + d[0] + '</b> ' + esc(d[1]) + '</span>'; }).join('') + '</div>'; }
 var H10_LEG = '<div class="h10leg"><span>* Retrograde</span><span>^ Combust</span><span>□ Vargottama</span><span>↑ Exalted</span><span>↓ Debilitated</span></div><p class="h10key">Numbers in the chart are signs: 1 Aries, 2 Taurus, 3 Gemini, 4 Cancer, 5 Leo, 6 Virgo, 7 Libra, 8 Scorpio, 9 Sagittarius, 10 Capricorn, 11 Aquarius, 12 Pisces. The top middle box is the 1st house.</p>';
+function h10draw(rows, signs, lagnaBased) {
+  var sel = U.h10sel, row = sel && rows.filter(function (r) { return r.code === sel; })[0], opts = { big: 1 }, info = '';
+  if (row) { var asp = J.aspectedHouses(sel, row.h); opts.hl = [row.h].concat(asp);
+    info = '<div class="h10sel"><b class="pc-' + sel + '">' + H10_PN[sel] + '</b> sits in house ' + row.h + (lagnaBased ? ' (' + h10ht(row.h).split(',')[0] + ')' : '') + ' and looks at house' + (asp.length > 1 ? 's ' : ' ') + asp.join(', ') + (lagnaBased ? ' (' + asp.map(function (a) { return h10ht(a).split(',')[0]; }).join('; ') + ')' : '') + '. Its own house is shaded gold, the houses it looks at are shaded blue.<button data-act="h10sel" data-v="">Clear</button></div>'; }
+  return Charts.north(rows, signs, opts) + (info || '<p class="h10tip">Tap a planet in the chart to see the houses it looks at.</p>');
+}
 function h10big(c, id, now) {
   var k = c.k, rows, signs = [], deg, m, i, pl = function (q, h, lonInSign, sign) { return { h: h, code: q.code, deg: String(Math.floor(lonInSign)), mark: asMarks(q.code, sign, lonInSign, q.sign, 0, q.retro, q.combust), cls: 'pc-' + q.code }; };
   var d1deg = [['La', J.dms(k.asc % 30, true)]].concat(k.planets.map(function (q) { return [q.code, J.dms(q.lon % 30, true)]; }));
-  if (id === 'lagna' || id === 'd9' || id === 'moon') { m = asModel(c, id === 'd9' ? 'navamsha' : id); return Charts.north(m.rows, m.signs, { big: 1 }) + H10_LEG + h10degs(m.deg || d1deg); }
-  if (id === 'transit') { m = asModel(c, 'transit', U.h10tr || 'lagna'); return '<div class="h10tog">' + [['moon', 'From Moon'], ['lagna', 'From Lagna']].map(function (t) { return '<button data-act="h10tr" data-v="' + t[0] + '" class="' + ((U.h10tr || 'lagna') === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' + Charts.north(m.rows, m.signs, { big: 1 }) + H10_LEG + h10degs(m.deg); }
-  if (id === 'chalit') { var B = h10Bhava(c); rows = [{ h: 1, code: 'La', deg: String(Math.floor(k.asc % 30)), cls: 'pc-La' }].concat(k.planets.map(function (q) { return pl(q, B.bh[q.code], q.lon % 30, q.sign); })); for (i = 1; i <= 12; i++) signs.push(Math.floor(B.mid[i] / 30)); return Charts.north(rows, signs, { big: 1 }) + H10_LEG + h10degs(d1deg); }
+  if (id === 'lagna' || id === 'd9' || id === 'moon') { m = asModel(c, id === 'd9' ? 'navamsha' : id); return h10draw(m.rows, m.signs, id === 'lagna') + H10_LEG + h10degs(m.deg || d1deg); }
+  if (id === 'transit') { m = asModel(c, 'transit', U.h10tr || 'lagna'); return '<div class="h10tog">' + [['moon', 'From Moon'], ['lagna', 'From Lagna']].map(function (t) { return '<button data-act="h10tr" data-v="' + t[0] + '" class="' + ((U.h10tr || 'lagna') === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' + h10draw(m.rows, m.signs, (U.h10tr || 'lagna') === 'lagna') + H10_LEG + h10degs(m.deg); }
+  if (id === 'chalit') { var B = h10Bhava(c); rows = [{ h: 1, code: 'La', deg: String(Math.floor(k.asc % 30)), cls: 'pc-La' }].concat(k.planets.map(function (q) { return pl(q, B.bh[q.code], q.lon % 30, q.sign); })); for (i = 1; i <= 12; i++) signs.push(Math.floor(B.mid[i] / 30)); return h10draw(rows, signs, true) + H10_LEG + h10degs(d1deg); }
   if (id === 'kk' || id === 'sw') { var ak = h10ak(c), ks = J.varga(k.P[ak].lon, 9).sign; for (i = 0; i < 12; i++) signs.push((ks + i) % 12);
     if (id === 'kk') rows = [{ h: J.houseFrom(ks, k.ascSign), code: 'La', deg: String(Math.floor(k.asc % 30)), cls: 'pc-La' }].concat(k.planets.map(function (q) { return pl(q, J.houseFrom(ks, q.sign), q.lon % 30, q.sign); }));
     else { var la9 = J.varga(k.asc, 9); rows = [{ h: J.houseFrom(ks, la9.sign), code: 'La', deg: String(Math.floor(la9.deg)), cls: 'pc-La' }].concat(k.planets.map(function (q) { var v = J.varga(q.lon, 9); return pl(q, J.houseFrom(ks, v.sign), v.deg, v.sign); })); }
-    return Charts.north(rows, signs, { big: 1 }) + H10_LEG + h10degs(d1deg); }
+    return h10draw(rows, signs, false) + H10_LEG + h10degs(d1deg); }
   if (id === 'av') { for (i = 0; i < 12; i++) signs.push((k.ascSign + i) % 12); var nums = signs.map(function (sg) { return c.av.sav[sg]; }); return Charts.north([], signs, { big: 1, nums: nums, numCls: function (v) { return v >= 30 ? 'g' : v >= 25 ? 'm' : 'b'; } }) + '<p class="h10key">Each box shows the total points of that house (sarvashtakavarga). 28 is average.</p>'; }
   return '';
 }
@@ -265,6 +271,13 @@ function HomeScreen(tab) {
     (big ? '<div class="h10bigc">' + big + '</div>' : '') + body + '</main><div style="height:84px"></div></div>';
 }
 ACT.h10tr = function (el) { U.h10tr = el.dataset.v; rerender(true); };
+ACT.h10sel = function (el) { U.h10sel = el.dataset.v || null; rerender(true); };
+/* tapping a planet inside the chart (or its degree chip) selects it */
+document.addEventListener('click', function (e) {
+  var t = e.target.closest && e.target.closest('.h10bigc text.kp, .h10bigc .h10dg span'); if (!t) return;
+  var m = (t.getAttribute('class') || '').match(/pc-(\w\w)/); if (!m || m[1] === 'La') return;
+  U.h10sel = U.h10sel === m[1] ? null : m[1]; U.keepY = window.scrollY; rerender(true);
+});
 ACT.h10jump = function (el) { var t = document.getElementById('h10-' + el.dataset.v); if (!t) return; var y = t.getBoundingClientRect().top + window.scrollY - 56; window.scrollTo({ top: y, behavior: 'smooth' }); };
 ACT.h10ask = function (el) { var p = curP(); U.ltPend = 'Explain the ' + el.dataset.q + '. Use plain everyday language a non-astrologer understands, explain every term, and give 1-2 examples from this chart.'; go('ai'); };
 
@@ -298,18 +311,25 @@ ACT.h10ask = function (el) { var p = curP(); U.ltPend = 'Explain the ' + el.data
     '.h10tog{display:flex;gap:6px;margin:2px 0 8px}.h10tog button{flex:1;border:0;border-radius:8px;padding:10px;font:600 14px Inter,sans-serif;background:#E9ECF1;color:var(--ink)}.h10tog button.on{background:var(--sf);color:#fff}' +
     '.h10kv{width:100%;border-collapse:collapse;font-size:14px}.h10kv th{text-align:left;font-weight:500;color:var(--mut);padding:9px 8px 9px 0;width:44%;vertical-align:top;border-top:1px solid var(--line)}.h10kv td{padding:9px 0;font-weight:600;border-top:1px solid var(--line)}' +
     '.h10sb div{display:grid;grid-template-columns:72px 1fr 40px;gap:8px;align-items:center;font-size:13px;margin:8px 0}.h10sb i{height:10px;border-radius:5px;background:#E6ECEA;position:relative;display:block}.h10sb u{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--leaf)}.h10sb u.r{background:var(--kum)}.h10sb em{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--ink)}.h10sb span{text-align:right}' +
+    '.h10bigc text.kp{cursor:pointer}.h10dg span{cursor:pointer}.h10sel{background:#F2F5FB;border:1px solid #D5DDEE;border-radius:10px;padding:9px 11px;margin-top:8px;font-size:13.5px;line-height:1.45}.h10sel button{float:right;background:none;border:0;color:var(--ink2);font:600 12.5px Inter,sans-serif;text-decoration:underline;margin-left:8px}.h10tip{font-size:12px;color:var(--mut);text-align:center;margin:6px 0 0}.h10bigc .kchart .hlh{fill:rgba(58,90,170,.13)}.h10bigc .kchart .hlh.main{fill:rgba(224,138,0,.25)}' +
     '.h10foot{font-size:12px;color:var(--mut);line-height:1.5;margin:14px 4px}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();
 
 /* routing: Home is the first page */
-NAVS = [['h', 'Home'], ['q', 'Customer'], ['astro', 'All charts'], ['ai', 'Ask AI'], ['people', 'People']];
-IC.h = IC.kundli;
+NAVS = [['h', 'Home'], ['q', 'Customer'], ['learn', 'Learn'], ['ai', 'Ask AI'], ['people', 'People']];
+IC.h = IC.kundli; IC.learn = IC.star || IC.kundli;
+ACT.lrnDone = function (el) { DB.learn = DB.learn || {}; DB.learn[el.dataset.v] = true; save(); var i = LRN.map(function (x) { return x.id; }).indexOf(el.dataset.v); U.keepY = 0; go('learn' + (i < LRN.length - 1 ? '/' + LRN[i + 1].id : '')); };
 (function () {
   var r0 = render;
   render = function () {
     var pr = parts(), scr = pr[0];
     if (!pr.length || scr === 'c') { location.hash = me() || (DB.people || []).length ? '#/h' : '#/people'; return; }
+    if (scr === 'learn') {
+      applySettings(); var lh; try { var lp = curP(); lh = lp ? '<div class="v9"><header class="h10hd"><div><b>Learn astrology</b><span>Vedic and KP, step by step, on ' + esc(lp.name) + '\'s chart</span></div><button class="h10pick" data-act="pickPerson">Change</button></header><div class="v9pad">' + v9Learn(lp, calcP(lp), new Date(), pr[1]).replace(/c\/learn/g, 'learn') + '</div><div style="height:84px"></div></div>' : noPerson(); } catch (e) { lh = '<div class="empty">' + esc(e.message) + '</div>'; }
+      $('#app').innerHTML = lh; $('#nav').innerHTML = NAVS.map(function (x) { return '<button data-go="' + x[0] + '" class="' + (x[0] === scr ? 'on' : '') + '">' + icon(x[0]) + x[1] + '</button>'; }).join('');
+      document.body.setAttribute('data-scr', 'learn'); var fb2 = document.getElementById('askfab'); if (fb2) fb2.remove(); window.scrollTo(0, U.keepY || 0); return;
+    }
     if (scr !== 'h') return r0();
     applySettings(); var html; try { html = HomeScreen(pr[1]); } catch (e) { html = '<div class="empty"><h2>Something went wrong</h2>' + esc(e.message) + '</div>'; if (window.console) console.error(e); }
     $('#app').innerHTML = html; $('#nav').innerHTML = NAVS.map(function (x) { return '<button data-go="' + x[0] + '" class="' + (x[0] === scr ? 'on' : '') + '">' + icon(x[0]) + x[1] + '</button>'; }).join('');
