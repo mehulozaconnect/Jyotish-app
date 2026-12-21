@@ -28,7 +28,7 @@ function h10chart(c, tab, cap) {
 }
 function h10chain(c, now) { var md = J.find(c.maha, now), ad = md && J.find(J.subPeriods(md), now), pd = ad && J.find(J.subPeriods(ad), now), sk = pd && J.find(J.subPeriods(pd), now); return [md, ad, pd, sk].filter(Boolean); }
 function h10lordOf(c, h) { return J.RULER[(c.k.ascSign + h - 1) % 12]; }
-function h10role(c, x) { if (x === 'Ra' || x === 'Ke') return 'a shadow planet (it acts for the owner of the sign it sits in)'; var L1 = J.RULER[c.k.ascSign], f = c.func[x].kind; return x === L1 ? 'your lagna lord (the captain of your chart)' : f === 'yogakaraka' ? 'the best planet for this lagna (yogakaraka)' : f === 'benefic' ? 'a helpful planet for this lagna' : f === 'malefic' ? 'a difficult planet for this lagna' : f === 'mixed' ? 'a mixed planet for this lagna' : 'a neutral planet for this lagna'; }
+function h10role(c, x) { if (x === 'Ra' || x === 'Ke') return 'a shadow planet (it acts for the owner of the sign it sits in)'; var L1 = J.RULER[c.k.ascSign], f = c.func[x].kind; return x === L1 ? 'your lagna lord (the captain of your chart)' : f === 'yogakaraka' ? 'the best planet for this lagna (yogakaraka)' : f === 'benefic' ? 'a helpful planet for this lagna' : f === 'malefic' || f === 'mixed' ? 'a mixed planet for this lagna (it owns houses that give both good results and some tests)' : 'a neutral planet for this lagna'; }
 function h10who(c, list) { return list.map(function (x) { return H10_PN[x.code || x]; }).join(', '); }
 
 /* ---------------- Lagna ---------------- */
@@ -47,7 +47,7 @@ function h10Lagna(p, c, sb) {
   if (strong.length) ins.push(h10li('g', 'Planets at their best', strong.map(function (x) { return H10_PN[x.code] + ' (' + h10n(x.house) + ' house, ' + h10ht(x.house).split(',')[0] + ')'; }).join(', ') + '. A planet at its best is like a player on home ground: the areas it touches go well.'));
   if (weak.length) ins.push(h10li('r', 'Planets that are weak', weak.map(function (x) { return H10_PN[x.code] + ' (' + (h10bad(x.dignity) ? 'debilitated' : 'hidden by the Sun') + ', ' + h10n(x.house) + ' house)'; }).join(', ') + '. Their areas of life need extra effort.'));
   var fb = P7.filter(function (x) { return ['benefic', 'yogakaraka'].indexOf(c.func[x].kind) >= 0 || x === L; }), fm = P7.filter(function (x) { return c.func[x].kind === 'malefic' && x !== L; });
-  ins.push(h10li('n', 'Friends and troublemakers for this chart', 'Helpful planets: ' + (fb.map(function (x) { return H10_PN[x]; }).join(', ') || 'none') + '. Difficult ones: ' + (fm.map(function (x) { return H10_PN[x]; }).join(', ') || 'none') + '. This depends on which houses a planet owns here, not on whether it is "good" in general. For example, Jupiter is usually a good planet, but if it owns difficult houses for this lagna it can bring trouble in its period.'));
+  ins.push(h10li('n', 'Which planets help most', 'Most helpful: ' + (fb.map(function (x) { return H10_PN[x]; }).join(', ') || 'none') + '. Mixed planets: ' + (fm.map(function (x) { return H10_PN[x]; }).join(', ') || 'none') + '. This depends on which houses a planet owns for this lagna, not on whether it is "good" in general. A mixed planet is not bad: placed well, it still gives good results, just with some conditions. Each planet\'s full picture is in the Life chapters section below.'));
   var ys = (c.yogas || []);
   ys.filter(function (y) { return ['raja', 'dhana', 'good'].indexOf(y.kind) >= 0; }).forEach(function (y) { ins.push(h10li('g', y.name + (y.kind === 'raja' ? ' (a success combination)' : y.kind === 'dhana' ? ' (a wealth combination)' : ''), esc(h10plain(y.why)))); });
   ys.filter(function (y) { return ['dosha', 'mild', 'bad'].indexOf(y.kind) >= 0; }).forEach(function (y) { ins.push(h10li(/cancel/i.test(y.name) ? 'n' : y.kind === 'dosha' ? 'r' : 'y', y.name + (/cancel/i.test(y.name) ? ' (not active)' : /reduced/i.test(y.name) ? ' (weak, not serious)' : ''), esc(h10plain(y.why)))); });
@@ -121,6 +121,26 @@ function h10Chalit(p, c) {
   return h10sec('chalit', 'Bhava chalit', 'The Chalit chart', 'In the birth chart each house is one whole sign. In real sky, houses start and end at in-between points. The Chalit chart redraws the houses by the exact degree of the lagna, so a planet sitting near the edge of a house can move into the next one.', ex, chart + '<ul class="h10ins">' + ins.join('') + '</ul>', 'Chalit chart of ' + p.name + ' in very simple words');
 }
 
+/* ---------------- one planet's full picture, in plain words ----------------
+   Ownership says which areas a planet brings; where it sits and how strong it is say how well it delivers them.
+   A planet that owns some testing houses but sits well (own or exalted sign, or a house of gains or support) is
+   described by what it actually gives, with the caution stated once, never as "bad". */
+function h10pv(c, x, sb) {
+  var k = c.k, q = k.P[x], node = x === 'Ra' || x === 'Ke', own = node ? [] : c.func[x].houses, f = node ? 'node' : c.func[x].kind, L1 = J.RULER[k.ascSign], r = sb.P[x] ? sb.P[x].ratio : 1;
+  var helpful = x === L1 || f === 'benefic' || f === 'yogakaraka', strongPlace = h10good(q.dignity), goodHouse = [1, 2, 4, 5, 7, 9, 10, 11].indexOf(q.house) >= 0, growHouse = [3, 6, 11].indexOf(q.house) >= 0, weak = h10bad(q.dignity) || q.combust || r < 0.9;
+  var asp = J.aspectedHouses(x, q.house), tough = own.filter(function (h) { return [6, 8, 12].indexOf(h) >= 0; });
+  var t = (own.length ? H10_PN[x] + ' owns the ' + own.map(function (o) { return h10n(o) + ' (' + h10ht(o) + ')'; }).join(' and ') + '. ' : H10_PN[x] + ' is a shadow planet; it acts for ' + H10_PN[J.RULER[q.sign]] + ', the owner of its sign. ') +
+    'It sits in the ' + h10n(q.house) + ' (' + h10ht(q.house) + '), ' + h10dg(q.dignity) + ', ' + h10str(r) + '. From there it looks at the ' + asp.map(function (a) { return h10n(a) + ' (' + h10ht(a).split(',')[0] + ')'; }).join(', ') + '. ';
+  var cls, word;
+  if (helpful && !weak) { cls = 'g'; word = 'supportive'; t += 'A helpful planet for this lagna, well placed: its period supports these areas.'; }
+  else if (helpful) { cls = 'y'; word = 'supportive, needs care'; t += 'A helpful planet, but not at full strength: the good results come with some effort.'; }
+  else if (!weak && (strongPlace || goodHouse || growHouse)) { cls = 'g'; word = 'mostly favourable';
+    t += 'Its main result is ' + h10ht(q.house).split(',')[0] + '. ' + (node ? '' : 'Classical rule for this lagna: the owner of ' + (tough.length ? 'the ' + tough.map(h10n).join(' and ') : own.indexOf(11) >= 0 ? 'the 11th' : own.indexOf(3) >= 0 ? 'the 3rd' : 'these houses') + ' is counted as a mixed planet, so ' + (own.indexOf(11) >= 0 ? 'gains may come along with bigger wishes or expenses to manage.' : tough.length ? 'some effort or health care is needed along the way.' : 'results come with some conditions.')); }
+  else if (!weak) { cls = 'y'; word = 'mixed'; t += 'It gives both good results and some tests in these areas; steady effort brings the good side.'; }
+  else { cls = 'r'; word = 'needs support'; t += 'It is under pressure, so these areas need patience and care in its period. Remedies for it help.'; }
+  return { cls: cls, word: word, text: t };
+}
+
 /* ---------------- Dasha ---------------- */
 function h10Dasha(p, c, sb, now) {
   var k = c.k, ch = h10chain(c, now), LV = ['Mahadasha', 'Antardasha', 'Pratyantar', 'Sookshma'], LVs = ['the big chapter (years)', 'the sub-chapter (months to years)', 'the smaller part (weeks to months)', 'the smallest part (days to weeks)'], nm = h10first(p), h = '';
@@ -129,8 +149,8 @@ function h10Dasha(p, c, sb, now) {
   h += '<div class="h10chainv">' + ch.map(function (d, i) { var pc = Math.max(0, Math.min(100, (now - d.start) / (d.end - d.start) * 100)); return '<div><span>' + LV[i] + '<small>' + LVs[i] + '</small></span><b class="pc-' + d.lord + '">' + H10_PN[d.lord] + '</b><em>' + N.dmy(d.start) + ' – ' + N.dmy(d.end) + '</em><i><u style="width:' + pc.toFixed(0) + '%"></u></i></div>'; }).join('') + '</div>';
   var ins = [];
   ch.slice(0, 2).forEach(function (d, i) { var x = d.lord, q = k.P[x], own = x === 'Ra' || x === 'Ke' ? [] : c.func[x].houses, r = sb.P[x] ? sb.P[x].ratio : null, f = (c.func[x] || {}).kind;
-    ins.push(h10li(['benefic', 'yogakaraka'].indexOf(f) >= 0 || x === J.RULER[k.ascSign] ? 'g' : f === 'malefic' ? 'r' : 'y', 'What the ' + H10_PN[x] + ' ' + (i ? 'sub-chapter' : 'chapter') + ' brings',
-      H10_PN[x] + ' is ' + h10role(c, x) + '. ' + (own.length ? 'It owns ' + own.map(function (o) { return 'the ' + h10n(o) + ' (' + h10ht(o) + ')'; }).join(' and ') + ', and sits in the ' : 'It sits in the ') + h10n(q.house) + ' (' + h10ht(q.house) + '). So these areas become active now. It is ' + h10dg(q.dignity) + (r ? ' and ' + h10str(r) : '') + '.')); });
+    var pv = h10pv(c, x, sb);
+    ins.push(h10li(pv.cls, 'What the ' + H10_PN[x] + ' ' + (i ? 'sub-chapter' : 'chapter') + ' brings: ' + pv.word, pv.text)); });
   if (ad) { var rel = J.houseFrom(k.P[md.lord].sign, k.P[ad.lord].sign), bad = [6, 8, 12].indexOf(rel) >= 0; ins.push(h10li(bad ? 'r' : 'g', bad ? 'The two planets do not get along' : 'The two planets work together', H10_PN[ad.lord] + ' sits ' + h10n(rel) + ' from ' + H10_PN[md.lord] + '. ' + (bad ? '6th, 8th or 12th from each other means they pull in different directions, so this sub-chapter feels mixed.' : 'They are placed well from each other, so the sub-chapter supports the main chapter.'))); }
   var ads = J.subPeriods(md);
   var list = '<div class="h10ads">' + ads.map(function (a) { var cur = now >= a.start && now < a.end, past = a.end <= now; return '<div class="' + (cur ? 'cur' : past ? 'past' : '') + '"><b class="pc-' + a.lord + '">' + H10_PN[a.lord] + (cur ? ' · now' : '') + '</b><span>' + N.dmy(a.start) + ' – ' + N.dmy(a.end) + '</span></div>'; }).join('') + '</div>';
