@@ -8,3 +8,5 @@ android/local.properties
 *.iml
 .idea/
 /*.png
+/bt/
+/v9/
