@@ -133,6 +133,7 @@ function L2Screen(sub) {
   if (!L) {
     var n = LRN.filter(function (x) { return done[x.id]; }).length;
     h += '<section class="l2hero"><h2>What you will learn</h2><p>A step-by-step course in Vedic astrology and KP. Every rule is shown on ' + nm + '\'s real chart, so you see it working, not just read it. About 5 minutes a lesson. Short on time? Part 4 teaches KP from the start.</p><div class="l2prog"><i style="width:' + Math.round(100 * n / LRN.length) + '%"></i></div><small>' + n + ' of ' + LRN.length + ' lessons done</small></section>';
+    if (L2.k6 && L2.k6.screen) h += '<button class="fshero" data-go="learn/k6"><b>Learn the four step method</b><span>One short story, four desks, and you answer at every step. About 5 minutes.</span></button>';
     L2_MODS.forEach(function (m) {
       var ls = LRN.filter(function (x) { return (L2[x.id] || {}).m === m[0]; }), dn = ls.filter(function (x) { return done[x.id]; }).length;
       h += '<section class="l2mod"><div class="l2mh"><span>' + m[0] + '</span><div><b>' + m[1] + '</b><p>After this you can ' + m[2].charAt(0).toLowerCase() + m[2].slice(1) + '</p></div><em>' + dn + '/' + ls.length + '</em></div>' +
@@ -145,6 +146,7 @@ function L2Screen(sub) {
   try { q = L.quiz ? L.quiz(p, c) : null; } catch (e) { q = null; }
   var mod = L2_MODS.filter(function (m) { return m[0] === T.m; })[0];
   h += '<button class="l2back" data-go="learn">‹ All lessons</button>';
+  if (T.screen) return h + T.screen(p, c);
   h += '<section class="l2card"><small>' + (mod ? 'Part ' + mod[0] + ' · ' + mod[1] : '') + ' · Lesson ' + (i + 1) + ' of ' + LRN.length + '</small><h2>' + esc(L.t) + '</h2>' + (T.why ? '<p class="l2why">' + esc(T.why) + '</p>' : '') + '</section>';
   if (T.idea) h += '<section class="l2idea"><b>The simple idea</b><p>' + esc(T.idea) + '</p></section>';
   h += '<section class="l2card"><b class="l2h">Step by step</b><ol class="l2steps">' + (T.steps || L.steps).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol></section>';

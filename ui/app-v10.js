@@ -199,7 +199,7 @@ function h10Sum(p, c, sb, now) {
 }
 var H10_CARD = { lagna: ['Your birth chart', 'Lagna kundli'], d9: ['Inner strength', 'Navamsha'], moon: ['Mind and feelings', 'Moon chart'], chalit: ['Planets near house borders', 'Chalit'], dasha: ['Life chapters', 'Dasha'], av: ['House score card', 'Ashtakavarga'] };
 /* ---------------- tab workspace: one chart per tab, big chart first, plain-words reading below ---------------- */
-var H10_TABS = [['self', 'Know yourself'], ['basic', 'Basic'], ['lagna', 'Lagna'], ['d9', 'Navamsha'], ['moon', 'Moon'], ['chalit', 'Chalit'], ['planets', 'Planets'], ['dasha', 'Dasha'], ['av', 'Ashtakavarga'], ['kk', 'Karakamsha'], ['sw', 'Swamsa'], ['transit', 'Transit'], ['sb', 'Shadbala']];
+var H10_TABS = [['life', 'My life'], ['self', 'Know yourself'], ['basic', 'Basic'], ['lagna', 'Lagna'], ['d9', 'Navamsha'], ['moon', 'Moon'], ['chalit', 'Chalit'], ['planets', 'Planets'], ['dasha', 'Dasha'], ['av', 'Ashtakavarga'], ['kk', 'Karakamsha'], ['sw', 'Swamsa'], ['transit', 'Transit'], ['sb', 'Shadbala']];
 function h10ak(c) { var k = c.k, best = null; J.P7.forEach(function (x) { var d = k.P[x].lon % 30; if (!best || d > best.d) best = { x: x, d: d }; }); return best.x; }
 function h10degs(list) { return '<div class="h10dg">' + list.map(function (d) { return '<span class="pc-' + d[0] + '"><b>' + d[0] + '</b> ' + esc(d[1]) + '</span>'; }).join('') + '</div>'; }
 var H10_LEG = '<div class="h10leg"><span>* Retrograde</span><span>^ Combust</span><span>□ Vargottama</span><span><b>↑ Exalted</b></span><span><b>◆ Own sign</b></span><span>↓ Debilitated</span></div><p class="h10key" style="margin-top:6px">Planets in <b>bold</b> are exalted or in their own sign: at their strongest.</p><p class="h10key">Numbers in the chart are signs: 1 Aries, 2 Taurus, 3 Gemini, 4 Cancer, 5 Leo, 6 Virgo, 7 Libra, 8 Scorpio, 9 Sagittarius, 10 Capricorn, 11 Aquarius, 12 Pisces. The top middle box is the 1st house.</p>';
@@ -304,17 +304,17 @@ function h10Self(p, c, sb, now) {
 }
 function HomeScreen(tab) {
   var p = curP(); if (!p) return noPerson();
-  var ids = H10_TABS.map(function (t) { return t[0]; }); tab = ids.indexOf(tab) >= 0 ? tab : 'self';
+  var ids = H10_TABS.map(function (t) { return t[0]; }); tab = ids.indexOf(tab) >= 0 ? tab : 'life';
   var c = calcP(p), sb = sbOf(c), now = new Date(), name = (H10_TABS.filter(function (t) { return t[0] === tab; })[0] || [])[1], big = '', body = '';
   try {
     H10_NOCHART = true;
     big = h10big(c, tab, now);
-    body = { self: function () { return h10Self(p, c, sb, now); }, basic: function () { return h10Basic(p, c, now); }, lagna: function () { return h10Lagna(p, c, sb); }, d9: function () { return h10D9(p, c); }, moon: function () { return h10Moon(p, c, sb, now); }, chalit: function () { return h10Chalit(p, c); }, planets: function () { return h10Planets(p, c, sb); }, dasha: function () { return h10Dasha(p, c, sb, now); }, av: function () { return h10AV(p, c, now); }, kk: function () { return h10KK(p, c, false); }, sw: function () { return h10KK(p, c, true); }, transit: function () { return h10Transit(p, c, now); }, sb: function () { return h10SB(p, c, sb); } }[tab]();
+    body = { life: function () { return h10Life(p, c, sb, now); }, self: function () { return h10Self(p, c, sb, now); }, basic: function () { return h10Basic(p, c, now); }, lagna: function () { return h10Lagna(p, c, sb); }, d9: function () { return h10D9(p, c); }, moon: function () { return h10Moon(p, c, sb, now); }, chalit: function () { return h10Chalit(p, c); }, planets: function () { return h10Planets(p, c, sb); }, dasha: function () { return h10Dasha(p, c, sb, now); }, av: function () { return h10AV(p, c, now); }, kk: function () { return h10KK(p, c, false); }, sw: function () { return h10KK(p, c, true); }, transit: function () { return h10Transit(p, c, now); }, sb: function () { return h10SB(p, c, sb); } }[tab]();
   } catch (e) { body = '<div class="empty">Could not compute: ' + esc(e.message) + '</div>'; if (window.console) console.error(e); }
   H10_NOCHART = false;
   return '<div class="h10"><header class="h10hd"><div><b>' + esc(p.name) + '</b><span>' + esc(birthLine(p)) + '</span></div><button class="h10pick" data-act="pickPerson">Change</button></header>' +
     '<nav class="h10tabs" id="h10tabs">' + H10_TABS.map(function (t) { return '<button data-go="h/' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</nav>' +
-    '<main class="h10main"><div class="h10chat"><input class="inp" id="asQ" data-ctx="' + esc(name + ' chart of ' + p.name) + '" placeholder="' + (tab === 'self' ? 'Ask anything about ' + esc(h10first(p)) : 'Chat with the ' + esc(name) + ' chart') + '" autocomplete="off"><button data-act="asAsk" aria-label="Ask">➤</button></div>' +
+    '<main class="h10main"><div class="h10chat"><input class="inp" id="asQ" data-ctx="' + esc(name + ' chart of ' + p.name) + '" placeholder="' + (tab === 'self' || tab === 'life' ? 'Ask anything about ' + esc(h10first(p)) : 'Chat with the ' + esc(name) + ' chart') + '" autocomplete="off"><button data-act="asAsk" aria-label="Ask">➤</button></div>' +
     (big ? '<div class="h10bigc">' + big + '</div>' : '') + body + '</main><div style="height:84px"></div></div>';
 }
 ACT.h10tr = function (el) { U.h10tr = el.dataset.v; rerender(true); };
