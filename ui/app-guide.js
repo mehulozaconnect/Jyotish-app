@@ -101,7 +101,7 @@ function gTell(a, sys) {
   var T = a.T, ev = T.ev, Ev = ev.charAt(0).toUpperCase() + ev.slice(1), t = '', soon = function (w) { return N.dmy(w.start) + ' to ' + N.dmy(w.end); };
   if (sys === 'k') {
     var ch = a.kp.checks[0], src = a.kp.horary ? 'KP Prashna' : 'KP';
-    if (T.surgery) { var r = a.kp.checks[1]; t = (ch.tone === 'bad' ? src + ' does not clearly show surgery; if it is not urgent, a second opinion is worth taking. ' : src + ' shows surgery; if the doctor advises it, going ahead is right. ') + (r && r.tone === 'good' ? 'Recovery is promised' : 'Recovery needs extra care') + (r && r.windows[0] ? '; better period: ' + soon(r.windows[0]) + '.' : '.'); }
+    if (T.surgery) { var r = a.kp.checks[1]; t = (ch.tone === 'bad' ? src + ' does not clearly show surgery, but the doctor decides, not the chart. ' : src + ' shows a surgery signal. The doctor decides whether it is needed; if advised, go ahead and do not wait for a date. ') + (r && r.tone === 'good' ? 'Recovery is promised' : 'Recovery needs extra care') + (r && r.windows[0] ? '; better period: ' + soon(r.windows[0]) + '.' : '.'); }
     else { var w = ch.windows[0]; t = (ch.tone === 'good' ? 'Yes. ' + src + ' promises ' + ev + '.' : ch.tone === 'bad' ? src + ' does not promise ' + ev + ' at present.' : Ev + ' is shown in ' + src + ', but with delay or obstacles.') + (w ? ' ' + (ch.tone === 'bad' ? 'Only chance' : 'Most likely') + ': ' + soon(w) + ' (' + CQ_PN[w.md] + '–' + CQ_PN[w.ad] + '–' + CQ_PN[w.pd] + cqSk(w) + ').' : ''); }
     if (T.med && a.now.kp.status === 'off') t = 'Right now the period lords signify 6, 8 and 12, so health needs care now. ' + t;
   } else {

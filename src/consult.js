@@ -272,14 +272,14 @@ function makeConsult(J, C, N) {
       var s = ve.surg, kpS = kp.checks[0], kpR = kp.checks[1], soon = new Date(Date.now() + 200 * DAY), rWin = kpR && kpR.windows.filter(function (w) { return w.start < soon; })[0];
       var kShown = ['strong', 'yes', 'mixed'].indexOf(kpS.level) >= 0, vShown = s.iscore >= 1, rGood = (kpR && kpR.tone === 'good' ? 1 : 0) + (s.rscore >= 0.5 ? 1 : 0);
       agree = kShown === vShown; conf = agree ? (rGood !== 1 ? 'High' : 'Medium') : 'Low'; best = rWin ? { start: rWin.start, end: rWin.end, kp: rWin } : null;
-      t = (kShown && vShown ? 'Surgery is clearly shown in the chart, so if the doctor advises it, going ahead is right. ' : kShown || vShown ? 'Surgery is possible in the chart; if the doctor advises it, go ahead, and a second opinion is fine if there is time. ' : 'The chart does not strongly show surgery: if it is not urgent, take a second opinion on other treatment first. ') +
-        (rGood === 2 ? 'Recovery looks good. ' : rGood === 1 ? 'Recovery should be fine with proper care. ' : 'Recovery needs extra care and patience. ') +
-        (rWin ? 'If it is not urgent, the better time is ' + fmtW(rWin, dmy) + ', on one of the good dates listed.' : 'If it is not urgent, pick one of the good dates listed.') + ' The doctor\'s advice always comes first.';
+      t = 'Whether to have the surgery is for the doctor to decide, not the chart. If the doctor advises it, go ahead, and never delay it for a date. ' +
+        (rGood === 2 ? 'The chart is supportive for recovery. ' : 'Give recovery full rest and follow-up. ') +
+        'Only if the doctor says any date is fine, you can choose from the good dates listed.';
     } else if (T.id === 'health') {
       var w0 = main.windows[0]; best = w0 ? { start: w0.start, end: w0.end, kp: w0 } : best;
-      t = (kv >= 0.6 && vv >= 0.5 ? 'Recovery is promised in the chart. ' : kv < 0.5 && vv < 0.5 ? 'Recovery is slow in this chart; steady long-term care is needed. ' : 'Recovery comes, but slowly and with ups and downs. ') + (w0 ? 'Clear improvement is shown from ' + dmy(w0.start) + ' (' + PN[w0.ad] + '–' + PN[w0.pd] + ' period).' : '');
+      t = (kv >= 0.6 && vv >= 0.5 ? 'Recovery is promised in the chart. ' : kv < 0.5 && vv < 0.5 ? 'Recovery is slow in this chart; steady long-term care is needed. ' : 'Recovery comes, but slowly and with ups and downs. ') + (w0 ? 'A more supportive period starts on ' + dmy(w0.start) + ' (' + PN[w0.ad] + '–' + PN[w0.pd] + ' period).' : '');
     } else if (kv >= 0.6 && vv >= 0.5) t = 'Yes, ' + ev + ' is shown in the chart' + (kv >= 0.85 && vv >= 0.8 ? ' clearly' : ', with some effort') + '. ' + (best ? 'Best time: ' + fmtW(best, dmy) + '.' : 'Timing depends on effort; no strong window in the next 6 years.');
-    else if (kv < 0.5 && vv < 0.5) t = ev.charAt(0).toUpperCase() + ev.slice(1) + ' does not come easily in this chart. ' + (best ? 'The best chance is ' + fmtW(best, dmy) + ', with effort and the remedies below.' : 'Steady effort and the remedies below are needed.');
+    else if (kv < 0.5 && vv < 0.5) t = ev.charAt(0).toUpperCase() + ev.slice(1) + (T.id === 'study' ? ' needs extra support in this chart. ' : ' does not come easily in this chart. ') + (best ? 'The best chance is ' + fmtW(best, dmy) + ', with effort and the remedies below.' : 'Steady effort and the remedies below are needed.');
     else t = ev.charAt(0).toUpperCase() + ev.slice(1) + ' is possible, but with delay or obstacles. KP and Vedic do not fully agree, so take the timing as a chance, not a promise. ' + (best ? 'Window to try: ' + fmtW(best, dmy) + '.' : '');
     if (T.med && nw) {
       var al = nw.alerts.filter(function (w) { return w.start <= new Date(Date.now() + 3 * DAY) && w.end >= new Date(Date.now() - 2 * DAY); })[0], kOff = nw.kp.status === 'off', vOff = nw.ve.status === 'off';

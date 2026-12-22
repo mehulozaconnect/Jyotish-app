@@ -74,7 +74,7 @@ function AstroScreen(tab) {
   else if (tab === 'varga') { var vn = U.vn || 2; h += '<div class="asvch">' + J.VARGAS.filter(function (v) { return v[0] > 1; }).map(function (v) { return '<button data-act="asVn" data-v="' + v[0] + '" class="' + (v[0] === vn ? 'on' : '') + '">D' + v[0] + ' ' + v[1] + '</button>'; }).join('') + '</div>' + asChart(asModel(c, 'varga', vn)) + asButtons(p); }
   else if (tab === 'basic') h += asBasic(p, c);
   else if (tab === 'prashna') h += asPrashna(p, c);
-  else if (tab === 'dasha') h += '<div class="pad" style="padding-top:4px">' + LiteDasha().split('</div><div class="pad">')[1].replace(/<div style="height:70px"><\/div>$/, '') + '<button class="v4btn sec" data-go="pred/mahadasha" style="width:100%;margin-top:8px">Mahadasha phala: what each period brings ›</button>';
+  else if (tab === 'dasha') h += '<div class="pad" style="padding-top:4px">' + LiteDasha().split('</div><div class="pad">')[1].replace(/<div style="height:70px"><\/div>$/, '') + '<button class="v4btn sec" data-go="pred/mahadasha" style="width:100%;margin:8px 0 0">Mahadasha phala: what each period brings ›</button>';
   else { var f = { kp: 'kp', shadbala: 'shadbala', av: 'av', varsh: 'varsh' }[tab]; h += '<div class="astabf">' + TABF[f](p, c, now) + '</div>'; }
   return h + '<div style="height:80px"></div>';
 }

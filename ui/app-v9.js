@@ -291,10 +291,10 @@ function v9Outlook(p, c, now) {
     try { var A = o.vp.at, B = o.vp.end, kid = (ltAge(p) || 30) < 14;
       var MAP = kid ? [['study', 'Studies'], ['ill', 'Health']] : [['job', 'Career'], ['money', 'Money'], ['property', 'Home & property'], [(a >= 30 || p.married) ? 'married' : 'marriage', 'Relationships'], ['ill', 'Health']];
       var areas = MAP.map(function (m) { var sp = CONSULT.span(c, p, m[0], A, B), bad = m[0] === 'ill', lv = sp.level;
-        var w = bad ? { high: ['Careful', 'b'], medium: ['Mixed', 'm'], low: ['Good', 'g'] }[lv] : { high: ['Good', 'g'], medium: ['Mixed', 'm'], low: ['Careful', 'b'] }[lv];
-        var rs = sp.runs.slice(0, 2).map(function (r) { return v9mon(r.start) === v9mon(r.end) ? v9mon(r.start) : v9mon(r.start) + ' – ' + v9mon(r.end); }).join(' and ');
-        var line = bad ? { high: 'care needed ' + rs + '; regular check-ups', medium: 'some sensitive periods; keep routine', low: 'health periods are calm this year' }[lv]
-          : { high: 'window ' + rs + ': act in it', medium: 'partly supported; steady effort pays', low: 'not a strong year for this; plan, do not force' }[lv];
+        var w = bad ? { high: ['Careful', 'b'], medium: ['Mixed', 'm'], low: ['Steady', 'g'] }[lv] : { high: ['Good', 'g'], medium: ['Mixed', 'm'], low: ['Careful', 'b'] }[lv];
+        var rs = sp.runs.filter(function (r) { return r.end > now || B < now; }).slice(0, 2).map(function (r) { return v9mon(r.start) === v9mon(r.end) ? v9mon(r.start) : v9mon(r.start) + ' – ' + v9mon(r.end); }).join(' and ');
+        var line = bad ? { high: 'care needed' + (rs ? ' ' + rs : '') + '; regular check-ups', medium: 'some sensitive periods; keep routine', low: 'no strong warning by this method; keep regular check-ups' }[lv]
+          : { high: rs ? 'window ' + rs + ': act in it' : 'the supporting window of this year has passed', medium: 'partly supported; steady effort pays', low: 'not a strong year for this; plan, do not force' }[lv];
         return { t: m[1], w: w, line: line, why: 'KP + Vedic engine over ' + N.dmy(A) + ' – ' + N.dmy(B) }; });
       var sc = areas.reduce(function (s, x) { return s + ({ g: 1, m: 0, b: -1 })[x.w[1]]; }, 0);
       o.areas = areas; o.verdict = sc >= 2 ? ['A good year', 'g'] : sc <= -2 ? ['A testing year', 'b'] : ['A mixed year', 'm'];

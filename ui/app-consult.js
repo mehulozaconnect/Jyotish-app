@@ -65,7 +65,7 @@ function AnswerScreen(id) {
   if (cs.words) h += '<div class="card cqwords">“' + esc(cs.words) + '”</div>';
   /* tell the customer */
   var tl = a.tell;
-  h += '<div class="card cqtell ' + (tl.conf === 'High' ? 'hi' : tl.conf === 'Low' ? 'lo' : '') + '"><div class="lbl2">Tell the customer</div><div class="cqbig">' + esc(tl.text) + '</div><span class="chip ' + (tl.agree ? 'g' : 'w') + '">' + (tl.agree ? 'Vedic and KP agree' : 'Vedic and KP differ') + ' · confidence ' + tl.conf.toLowerCase() + '</span>';
+  h += '<div class="card cqtell ' + (tl.conf === 'High' ? 'hi' : tl.conf === 'Low' ? 'lo' : '') + '"><div class="lbl2">Tell the customer</div><div class="cqbig">' + esc(tl.text) + '</div><span class="chip ' + (tl.agree ? 'g' : 'w') + '">' + (tl.agree ? 'Vedic and KP agree' : 'Vedic and KP differ') + ' · signals ' + ({ High: 'strong', Medium: 'medium', Low: 'weak' })[tl.conf] + '</span>' + (tl.best || /\d{4}/.test(tl.text) ? '<p class="v4note" style="margin:8px 0 0">Dates are where the rules point, not a promise. In our own check on past events, timing did no better than chance, so do not fix big decisions on a date alone.</p>' : '');
   if (U.cqBusy === cs.id) h += '<div class="cqai"><div class="ltthink" id="cqLive">Writing it in simple words…</div></div>';
   else if (cs.ai) h += '<div class="cqai"><div class="lbl2">In simple words' + (cs.via ? ' · ' + esc(cs.via) : '') + '</div>' + mdToHtml(cs.ai) + '</div>';
   else if (cs.aiErr) h += '<div class="cqai err">' + esc(cs.aiErr) + ' <button class="v4link" data-act="cqAI" data-id="' + cs.id + '">Try again</button></div>';
@@ -97,7 +97,7 @@ function AnswerScreen(id) {
 function cqPlain(cs, a, full) {
   var p = person(cs.pid), T = a.T, L = [];
   L.push(T.q + ' — ' + p.name);
-  L.push('', cs.ai || a.tell.text, 'Confidence: ' + a.tell.conf.toLowerCase() + (a.tell.agree ? ' (Vedic and KP agree)' : ' (Vedic and KP differ)'));
+  L.push('', cs.ai || a.tell.text, 'Strength of signals: ' + a.tell.conf.toLowerCase() + (a.tell.agree ? ' (Vedic and KP agree)' : ' (Vedic and KP differ)'));
   if (full) {
     L.push('', 'KP: ' + a.kp.checks.map(function (ch) { return ch.label + ' ' + ch.verdict + '. ' + ch.why.map(function (w) { return w.t; }).join(' ') + (ch.windows.length ? ' Windows: ' + ch.windows.map(function (w) { return cqWin(w) + ' (' + CQ_PN[w.md] + '–' + CQ_PN[w.ad] + '–' + CQ_PN[w.pd] + (w.sk ? '–' + CQ_PN[w.sk.lord] + ' Sookshma ' + cqWin(w.sk) : '') + ')'; }).join('; ') + '.' : ''); }).join(' '));
     if (a.kp.rp) L.push(a.kp.rp.t);

@@ -52,7 +52,7 @@ var L2 = {
     take: 'Empty house? Read its owner.' },
   func: { m: '2', why: 'A planet that is "good" by nature can still give trouble in your chart, and the other way round.',
     idea: 'A planet\'s job title in your chart depends on which departments it heads. The same Jupiter is a blessing when it heads luck and a mixed bag when it heads trouble.',
-    steps: ['Owner of the 1st, 5th or 9th: a friend.', 'Owner of the 6th, 8th or 12th: brings struggle in its period.', 'Owner of both a pillar (4, 7, 10) and a luck house (5, 9): the best friend, called yogakaraka.', 'Then check where it sits and how strong it is: a mixed planet sitting well still gives good results.'],
+    steps: ['Owner of the 1st, 5th or 9th: a friend.', 'Owner of the 6th, 8th or 12th: brings struggle in its period. Owners of the 3rd and 11th are counted as mixed.', 'Owner of both a pillar (4, 7, 10) and a luck house (5, 9): the best friend, called yogakaraka.', 'Then check where it sits and how strong it is: a mixed planet sitting well still gives good results.'],
     mem: 'Luck owners help, trouble owners test, pillar + luck owner = best friend.',
     take: 'Judge a planet by its job in YOUR chart, not by its reputation.' },
   d9: { m: '2', why: 'The birth chart shows the promise; the Navamsha shows whether it is delivered.',
@@ -71,7 +71,7 @@ var L2 = {
     mem: 'Above 1 = can deliver. Below 1 = needs help.',
     take: 'When two planets claim the same result, the stronger one wins.' },
   av: { m: '2', why: 'It shows which areas of life flow easily and which need effort, and how transits will feel.',
-    idea: 'Each house gets votes from 8 voters (7 planets and the lagna). Each voter gives 0 to 8 points. The total is the house\'s score.',
+    idea: 'Each planet keeps its own table. In that table 8 voters (the 7 planets and the lagna) each give a house 1 point or 0, so a planet can give a house 0 to 8. Add the 7 planets\' tables and you get the house\'s total score.',
     steps: ['The total of all houses is always 337; 28 per house is average.', '30 or more: that area flows easily. Under 25: it needs effort.', 'A planet passing a house where it gave 4 or more of its own points gives good results there.', 'If the 11th (gains) has more points than the 12th (loss), savings come naturally.'],
     mem: '28 is average · 30+ strong · under 25 weak · 4+ own points = smooth transit.',
     take: 'High score = smooth road.' },
@@ -132,7 +132,7 @@ function L2Screen(sub) {
   var L = LRN.filter(function (x) { return x.id === sub; })[0];
   if (!L) {
     var n = LRN.filter(function (x) { return done[x.id]; }).length;
-    h += '<section class="l2hero"><h2>What you will learn</h2><p>A step-by-step course in Vedic astrology and KP. Every rule is shown on ' + nm + '\'s real chart, so you see it working, not just read it. About 5 minutes a lesson.</p><div class="l2prog"><i style="width:' + Math.round(100 * n / LRN.length) + '%"></i></div><small>' + n + ' of ' + LRN.length + ' lessons done</small></section>';
+    h += '<section class="l2hero"><h2>What you will learn</h2><p>A step-by-step course in Vedic astrology and KP. Every rule is shown on ' + nm + '\'s real chart, so you see it working, not just read it. About 5 minutes a lesson. Short on time? Part 4 teaches KP from the start.</p><div class="l2prog"><i style="width:' + Math.round(100 * n / LRN.length) + '%"></i></div><small>' + n + ' of ' + LRN.length + ' lessons done</small></section>';
     L2_MODS.forEach(function (m) {
       var ls = LRN.filter(function (x) { return (L2[x.id] || {}).m === m[0]; }), dn = ls.filter(function (x) { return done[x.id]; }).length;
       h += '<section class="l2mod"><div class="l2mh"><span>' + m[0] + '</span><div><b>' + m[1] + '</b><p>After this you can ' + m[2].charAt(0).toLowerCase() + m[2].slice(1) + '</p></div><em>' + dn + '/' + ls.length + '</em></div>' +
@@ -149,6 +149,7 @@ function L2Screen(sub) {
   if (T.idea) h += '<section class="l2idea"><b>The simple idea</b><p>' + esc(T.idea) + '</p></section>';
   h += '<section class="l2card"><b class="l2h">Step by step</b><ol class="l2steps">' + (T.steps || L.steps).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol></section>';
   if (T.mem) h += '<section class="l2mem"><b>Remember it</b><p>' + esc(T.mem) + '</p></section>';
+  if (T.work) { var wk; try { wk = T.work(p, c); } catch (e) { wk = '<p>Could not compute: ' + esc(e.message) + '</p>'; } if (wk) h += '<section class="l2card l2live"><b class="l2h">' + (L.id === 'k14' ? 'Your score sheet' : 'Work it out on ' + nm + '\'s chart') + '</b>' + wk + '</section>'; }
   if (live.length) h += '<section class="l2card l2live"><b class="l2h">See it in ' + nm + '\'s chart</b><ul>' + live.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></section>';
   if (q) { var a = (U.lrnA || {})[L.id + p.id]; h += '<section class="l2card"><b class="l2h">Check yourself</b><p class="l2q">' + esc(q.q) + '</p><div class="l2opts">' + q.opts.map(function (o) { return '<button data-act="lrnA" data-k="' + L.id + p.id + '" data-v="' + esc(o) + '" class="' + (a ? (o === q.ans ? 'ok' : o === a ? 'no' : '') : '') + '">' + esc(o) + '</button>'; }).join('') + '</div>' + (a ? '<p class="l2fb">' + (a === q.ans ? 'Correct. ' : 'Not quite: the answer is ' + esc(q.ans) + '. ') + esc(q.why) + '</p>' : '') + '</section>'; }
   if (T.take) h += '<section class="l2take"><b>Key takeaway</b><p>' + esc(T.take) + '</p></section>';
